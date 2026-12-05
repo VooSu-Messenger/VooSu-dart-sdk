@@ -1,0 +1,112 @@
+import 'package:voosu_sdk/src/core/config/config_service.dart';
+import 'package:voosu_sdk/src/core/logger/logger_service.dart';
+import 'package:voosu_sdk/src/domain/chat/chat_store.dart';
+import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
+import 'package:voosu_sdk/src/protocol/outgoing/packet.dart';
+import 'package:voosu_sdk/src/protocol/protocol_codec.dart';
+import 'package:voosu_sdk/src/transport/connection.dart';
+import 'package:voosu_sdk/src/transport/request_tracker.dart';
+
+// Отправка исходящих пакетов и маршрутизация входящих push-сообщений в domain
+class PacketGateway {
+  PacketGateway({
+    required this._connection,
+    required this._futures,
+    required this._logger,
+    required this._config,
+    required this._cache,
+  });
+
+  final ConnectionService _connection;
+  final FutureManager _futures;
+  final LoggerService _logger;
+  final ConfigService _config;
+  final CacheManager _cache;
+  final ProtocolCodec _codec = const ProtocolCodec();
+
+  Future<dynamic> send(Packet pkt) {
+    var future = Future<dynamic>.value(null);
+
+    if (pkt.id != null) {
+      future = _futures.makeFuture(pkt.id ?? '');
+    }
+
+    final json = _codec.encodePacket(pkt);
+    try {
+      _connection.sendText(json);
+      _logger.log('исх: $json');
+    } catch (e) {
+      if (pkt.id != null) {
+        _logger.error(e.toString());
+        _futures.execFuture(pkt.id, _config.appSettings.networkError, null, 'Error');
+      } else {
+        rethrow;
+      }
+    }
+
+    return future;
+  }
+
+  void handleCtrlMessage(CtrlMessage? ctrl) {
+    if (ctrl == null) {
+      return;
+    }
+
+    final code = ctrl.code;
+    if (ctrl.id != null && ctrl.id != '' && code != null) {
+      _futures.execFuture(ctrl.id, code, ctrl, ctrl.text);
+    }
+
+    if (ctrl.code == 205 && ctrl.text == 'evicted') {
+      final topic = _cache.get('topic', ctrl.topic ?? '');
+      topic?.resetSubscription();
+    }
+
+    if (ctrl.params != null && ctrl.params['what'] == 'data') {
+      final topic = _cache.get('topic', ctrl.topic ?? '');
+      if (topic != null) {
+        topic.allMessagesReceived(ctrl.params['count'] ?? 0);
+      }
+    }
+  }
+
+  void handleMetaMessage(MetaMessage? meta) {
+    if (meta == null) {
+      return;
+    }
+
+    final topic = _cache.get('topic', meta.topic ?? '');
+    topic?.routeMeta(meta);
+
+    if (meta.id != null) {
+      _futures.execFuture(meta.id, 200, meta, 'META');
+    }
+  }
+
+  void handleDataMessage(DataMessage? data) {
+    if (data == null) {
+      return;
+    }
+
+    final topic = _cache.get('topic', data.topic ?? '');
+    topic?.routeData(data);
+  }
+
+  void handlePresMessage(PresMessage? pres) {
+    if (pres == null) {
+      return;
+    }
+
+    final topic = pres.topic != null ? _cache.get('topic', pres.topic ?? '') : null;
+    topic?.routePres(pres);
+  }
+
+  void handleInfoMessage(InfoMessage? info) {
+    if (info == null) {
+      return;
+    }
+
+    final topic = _cache.get('topic', info.topic ?? '');
+    topic?.routeInfo(info);
+  }
+}

@@ -1,0 +1,16 @@
+name: voosu_sdk
+description: Клиентский SDK протокола VooSu
+version: 1.0.0
+homepage: https://voo.su/
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  meta: ^1.16.0
+  rxdart: ^0.28.0
+  web_socket_channel: ^3.0.3
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.31.1

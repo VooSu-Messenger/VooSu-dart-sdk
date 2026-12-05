@@ -1,0 +1,12 @@
+# Official Dart lint set. See https://pub.dev/packages/lints
+include: package:lints/recommended.yaml
+
+# Legacy SDK layout: kebab-case files and wire-protocol constant names (hi, TOPIC_ME, ...).
+linter:
+  rules:
+    file_names: false
+    constant_identifier_names: false
+
+analyzer:
+#   exclude:
+#     - path/to/excluded/files/**

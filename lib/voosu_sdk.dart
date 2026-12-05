@@ -1,0 +1,362 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:rxdart/rxdart.dart';
+
+import 'package:voosu_sdk/src/core/client_scope.dart';
+import 'package:voosu_sdk/src/protocol/protocol_codec.dart';
+import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
+import 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
+import 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
+import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
+import 'package:voosu_sdk/src/application/auth/auth_token.dart';
+import 'package:voosu_sdk/src/domain/builders/get_query.dart';
+import 'package:voosu_sdk/src/domain/chat/set_params.dart';
+import 'package:voosu_sdk/src/domain/chat/del_range.dart';
+import 'package:voosu_sdk/src/domain/access/access_mode.dart';
+import 'package:voosu_sdk/src/application/auth/auth_service.dart';
+import 'package:voosu_sdk/src/domain/chat/chat_store.dart';
+import 'package:voosu_sdk/src/core/config/config_service.dart';
+import 'package:voosu_sdk/src/transport/connection.dart';
+import 'package:voosu_sdk/src/transport/request_tracker.dart';
+import 'package:voosu_sdk/src/application/protocol_service.dart';
+import 'package:voosu_sdk/src/core/logger/logger_service.dart';
+import 'package:voosu_sdk/src/domain/chat/search.dart';
+import 'package:voosu_sdk/src/domain/chat/me.dart';
+import 'package:voosu_sdk/src/domain/chat/chat.dart';
+export 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
+export 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
+export 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
+export 'package:voosu_sdk/src/domain/chat/dialog.dart';
+export 'package:voosu_sdk/src/domain/chat/chat_info.dart';
+export 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
+export 'package:voosu_sdk/src/domain/chat/message_status.dart' hide NONE, READ;
+export 'package:voosu_sdk/src/domain/chat/contact_update.dart';
+export 'package:voosu_sdk/src/application/auth/auth_token.dart';
+export 'package:voosu_sdk/src/domain/chat/credential.dart';
+export 'package:voosu_sdk/src/domain/chat/set_params.dart';
+export 'package:voosu_sdk/src/domain/builders/meta_get_builder.dart';
+export 'package:voosu_sdk/src/domain/chat/del_range.dart';
+export 'package:voosu_sdk/src/domain/builders/get_query.dart';
+export 'package:voosu_sdk/src/domain/access/access_mode.dart';
+export 'package:voosu_sdk/src/domain/chat/message.dart';
+export 'package:voosu_sdk/src/domain/chat/search.dart';
+export 'package:voosu_sdk/src/domain/chat/me.dart';
+export 'package:voosu_sdk/src/domain/chat/chat.dart';
+
+// Предоставляет простой интерфейс для взаимодействия с сервером VooSU через websocket
+class VooSuSdk {
+  late final ClientScope _scope;
+
+  AuthService get _authService => _scope.auth;
+  CacheManager get _cacheManager => _scope.cache;
+  ConfigService get _configService => _scope.config;
+  ClientService get _protocol => _scope.protocol;
+  FutureManager get _futureManager => _scope.futures;
+  LoggerService get _loggerService => _scope.logger;
+  ConnectionService get _connectionService => _scope.connection;
+
+  // Подписка `onMessage`, сохраняется, чтобы отписаться позже
+  StreamSubscription? _onMessageSubscription;
+
+  // Подписка `onConnected`, сохраняется, чтобы отписаться позже
+  StreamSubscription? _onConnectedSubscription;
+
+  // Подписка `onDisconnect`, сохраняется, чтобы отписаться позже
+  StreamSubscription? _onDisconnectedSubscription;
+
+  // Событие `onConnected` сработает при открытии соединения
+  PublishSubject<void> onConnected = PublishSubject<void>();
+
+  // Событие `onDisconnect` сработает при закрытии соединения
+  PublishSubject<void> onDisconnect = PublishSubject<void>();
+
+  // Событие `onNetworkProbe` сработает при получении пакета сетевого зонда
+  PublishSubject<void> onNetworkProbe = PublishSubject<void>();
+
+  // Событие `onMessage` сработает при получении сообщения
+  PublishSubject<ServerMessage> onMessage = PublishSubject<ServerMessage>();
+
+  // Событие `onRawMessage` сработает при получении сообщения, значением будет json
+  PublishSubject<String> onRawMessage = PublishSubject<String>();
+
+  // Создаёт экземпляр VooSuSdk для взаимодействия с сервером VooSU через websocket
+  //
+  // `appName` - имя клиента
+  // `options` - конфигурация соединения и api-ключ
+  // `loggerEnabled` передайте `true`, если хотите включить логгер
+  VooSuSdk(String appName, ConnectionOptions options, bool loggerEnabled) {
+    _scope = ClientScope.create(options, loggerEnabled);
+    _configService.appName = appName;
+    _doSubscriptions();
+  }
+
+  // Подписаться на нужные события, например соединение
+  void _doSubscriptions() {
+    _onMessageSubscription ??= _connectionService.onMessage.listen((input) {
+      _onConnectionMessage(input);
+    });
+
+    _onConnectedSubscription ??= _connectionService.onOpen.listen((_) {
+      _futureManager.checkExpiredFutures();
+      onConnected.add(null);
+    });
+
+    _onDisconnectedSubscription ??= _connectionService.onDisconnect.listen((_) {
+      _onConnectionDisconnect();
+    });
+
+    _futureManager.startCheckingExpiredFutures();
+  }
+
+  // Сброс in-flight запросов и локальных подписок на чаты.
+  // Слушатели ConnectionService не отменяем: onMessage/onOpen - PublishSubject и остаются валидны после reconnect.
+  void _onConnectionDisconnect() {
+    _futureManager.stopCheckingExpiredFutures();
+    _futureManager.rejectAllFutures(0, 'disconnect');
+    _cacheManager.forEachChat((topic) => topic.resetSubscription());
+    onDisconnect.add(null);
+  }
+
+  void _onConnectionMessage(String? input) {
+    if (input == null || input == '') {
+      return;
+    }
+
+    _loggerService.log('вх: $input');
+    onRawMessage.add(input);
+
+    if (ProtocolCodec.isNetworkProbeResponse(input)) {
+      onNetworkProbe.add(null);
+      return;
+    }
+
+    final message = _scope.codec.decodeMessage(input);
+    if (message == null) {
+      _loggerService.error('не удалось разобрать данные');
+      return;
+    }
+
+    onMessage.add(message);
+    _scope.router.route(message);
+  }
+
+  // Получить версию приложения
+  String get version {
+    return _configService.appVersion;
+  }
+
+  // Открыть соединение и отправить пакет hello на сервер
+  Future connect({bool useStoredToken = false, String? authToken}) async {
+    _doSubscriptions();
+    final token = authToken ?? (useStoredToken ? _authService.authToken?.token : null);
+    await _connectionService.connect(authToken: token);
+    return hello();
+  }
+
+  // Закрыть текущее соединение
+  Future<void> close() {
+    return _connectionService.close();
+  }
+
+  // Отправить сообщение сетевого зонда, чтобы убедиться, что соединение живо
+  void ping() {
+    _connectionService.probe();
+  }
+
+  // Открыто ли текущее соединение
+  bool get isConnected {
+    return _connectionService.isConnected;
+  }
+
+  // Указывает, аутентифицирован ли пользователь
+  bool get isAuthorized {
+    return _authService.isAuthorized;
+  }
+
+  // Токен текущего пользователя
+  AuthToken? get token => _authService.authToken;
+
+  // Id текущего пользователя (null, если не авторизован)
+  String? get userId => _authService.userId;
+
+  // Email последней успешной авторизации.
+  String? get authEmail => _authService.lastLogin;
+
+  // Поприветствовать сервер и задать начальную конфигурацию:
+  // * User agent
+  // * Токен устройства для уведомлений
+  // * Язык
+  // * Платформа
+  Future<CtrlMessage> hello({String? deviceToken}) async {
+    CtrlMessage ctrl;
+    if (deviceToken != null) {
+      ctrl = await _protocol.hello(deviceToken: deviceToken);
+    } else {
+      ctrl = await _protocol.hello();
+    }
+
+    if (ctrl.params != null) {
+      _configService.setServerConfiguration(ctrl.params);
+    }
+
+    return ctrl;
+  }
+
+  // Протокольный {login}. Предпочитайте checkAuthenticationCode / checkAuthenticationToken
+  Future<CtrlMessage> login(String scheme, String secret, Map<String, dynamic>? cred) {
+    return _protocol.login(scheme, secret, cred);
+  }
+
+  // Token-аутентификация ({login} scheme=token)
+  Future<CtrlMessage> checkAuthenticationToken(String token, [Map<String, dynamic>? cred]) {
+    return login('token', token, cred);
+  }
+
+  // Запросить OTP-код на email ({login} scheme=email, secret=base64(email))
+  Future<CtrlMessage> setAuthenticationEmailAddress(String email) {
+    final normalized = email.trim().toLowerCase();
+    final secret = base64.encode(utf8.encode(normalized));
+    return login('email', secret, null);
+  }
+
+  // Подтвердить код и войти или зарегистрироваться (secret=base64(email:code))
+  Future<CtrlMessage> checkAuthenticationCode(String email, String code) async {
+    final normalized = email.trim().toLowerCase();
+    final secret = base64.encode(utf8.encode('$normalized:${code.trim()}'));
+    final ctrl = await login('email', secret, null);
+    _authService.setLastLogin(normalized);
+    return ctrl;
+  }
+
+  // Открыть чат ({sub})
+  Future openChat(String chatId, GetQuery getParams, SetParams setParams) {
+    return _protocol.open(chatId, getParams, setParams);
+  }
+
+  // Закрыть чат ({leave})
+  Future closeChat(String chatId, bool unsubscribe) {
+    return _protocol.close(chatId, unsubscribe);
+  }
+
+  // Отправить сообщение в чат (create + {pub})
+  Future<dynamic> sendMessage(String chatId, dynamic content, {bool echo = true}) {
+    return getChat(chatId).sendMessage(content, echo: echo);
+  }
+
+  // Запросить метаданные чата
+  Future getMeta(String chatId, GetQuery params) {
+    return _protocol.getMeta(chatId, params);
+  }
+
+  // Обновить метаданные чата
+  Future setMeta(String chatId, SetParams params) {
+    return _protocol.setMeta(chatId, params);
+  }
+
+  // Удалить часть или все сообщения в чате
+  Future deleteMessages(String chatId, List<DelRange> ranges, bool hard) {
+    return _protocol.deleteMessages(chatId, ranges, hard);
+  }
+
+  // Удалить чат целиком. Требуется право Owner
+  Future deleteChat(String chatId, bool hard) {
+    return _protocol.deleteChat(chatId, hard);
+  }
+
+  // Удалить участника чата. Требуется право Share
+  Future removeChatMember(String chatId, String userId) {
+    return _protocol.removeChatMember(chatId, userId);
+  }
+
+  // Удалить учётные данные. Всегда отправляется в чате 'me'
+  Future deleteCredential(String method, String value) {
+    return _protocol.deleteCredential(method, value);
+  }
+
+  // Запросить удаление учётной записи текущего пользователя
+  Future deleteAccount(bool hard) async {
+    final ctrl = await _protocol.deleteAccount(hard);
+    _authService.setUserId(null);
+    return ctrl;
+  }
+
+  // Уведомить сервер о просмотре/получении сообщений ({note})
+  void viewMessages(String chatId, String what, int seq) {
+    _protocol.note(chatId, what, seq);
+  }
+
+  // Разослать typing ({note} what=kp)
+  void sendChatAction(String chatId) async {
+    await _protocol.sendChatAction(chatId);
+  }
+
+  // Получить чат по id (один экземпляр на id в кэше)
+  Chat getChat(String chatId) {
+    return _protocol.getChat(chatId)!;
+  }
+
+  // Есть ли чат в кэше
+  bool isChatCached(String chatId) {
+    return _cacheManager.get('topic', chatId) != null;
+  }
+
+  // Создать новый групповой чат.
+  // Фактическое имя будет назначено сервером
+  Chat createGroupChat() {
+    return _protocol.createGroupChat();
+  }
+
+  // Создать новый канал.
+  // Фактическое имя будет назначено сервером
+  Chat createChannel() {
+    return _protocol.createChannel();
+  }
+
+  // Создать новый P2P-чат с заданным собеседником
+  Chat createPrivateChat(String peerUserId) {
+    return _protocol.createPrivateChat(peerUserId);
+  }
+
+  // Получить чат 'me' или создать его в кэше
+  Me getMe() {
+    return _protocol.getChat(topic_names.TOPIC_ME) as Me;
+  }
+
+  // Получить чат 'fnd' (поиск) или создать его в кэше
+  Search getSearch() {
+    return _protocol.getChat(topic_names.TOPIC_FND) as Search;
+  }
+
+  // Проверить, совпадает ли заданный ID пользователя с id текущего пользователя
+  bool isMe(String userId) {
+    return _protocol.isMe(userId);
+  }
+
+  // Вернуть сведения о сервере после успешного {hi}, иначе null
+  ServerConfiguration? getServerConfig() {
+    return _configService.serverConfigurationOrNull;
+  }
+
+  // Включить или выключить сервис логирования
+  void enableLogger(bool enabled) {
+    _configService.loggerEnabled = enabled;
+  }
+
+  // Задать язык интерфейса для передачи серверу
+  void setHumanLanguage(String language) {
+    _configService.humanLanguage = language;
+  }
+
+  // Проверить, онлайн ли пользователь в P2P-чате
+  bool isUserOnline(String chatId) {
+    final me = getMe();
+    final cont = me.getDialog(chatId);
+    return cont != null && cont.online == true;
+  }
+
+  // Права доступа к чату из списка диалогов
+  AccessMode? getChatPermissions(String chatId) {
+    return getMe().getDialog(chatId)?.acs;
+  }
+}
