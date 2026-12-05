@@ -27,11 +27,15 @@ class FutureManager {
       return;
     }
 
-    if (code >= 200 && code < 400) {
+    // Ctrl всегда возвращаем вызывающему; мапит code -> текст.
+    if (onOK != null) {
       callbacks.completer?.complete(onOK);
-    } else {
-      callbacks.completer?.completeError(Exception('${errorText ?? ''} ($code)'));
+      return;
     }
+
+    callbacks.completer?.completeError(
+      Exception(errorText ?? 'error ($code)'),
+    );
   }
 
   void checkExpiredFutures() {

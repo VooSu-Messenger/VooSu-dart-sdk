@@ -1,3 +1,4 @@
+import 'package:voosu_sdk/src/core/utils/tools.dart';
 import 'package:voosu_sdk/src/domain/access/access_mode.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_info.dart';
 import 'package:voosu_sdk/src/domain/chat/credential.dart';
@@ -58,7 +59,7 @@ class CtrlMessage {
       text: msg['text'],
       topic: msg['topic'],
       params: msg['params'],
-      ts: msg['ts'],
+      ts: Tools.parseDateTime(msg['ts']),
     );
   }
 }
@@ -105,7 +106,7 @@ class MetaMessage {
     return MetaMessage(
       id: msg['id'],
       topic: msg['topic'],
-      ts: msg['ts'],
+      ts: Tools.parseDateTime(msg['ts']),
       desc: msg['desc'] != null ? ChatInfo.fromMessage(msg['desc']) : null,
       sub: sub != null
         ? sub.map((sub) => Dialog.fromMessage(sub)).toList()
@@ -162,7 +163,7 @@ class DataMessage {
       topic: msg['topic'],
       from: msg['from'],
       head: msg['head'],
-      ts: msg['ts'],
+      ts: Tools.parseDateTime(msg['ts']),
       seq: msg['seq'],
       content: msg['content'],
       noForwarding: msg['noForwarding'] ?? false,

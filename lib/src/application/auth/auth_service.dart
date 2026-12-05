@@ -58,10 +58,9 @@ class AuthService {
       _authToken = null;
     }
 
-    var code = ctrl.code;
-    var text = ctrl.text;
-    if (code != null && text != null) {
-      onLogin.add(OnLoginData(code, text));
+    final code = ctrl.code;
+    if (code != null) {
+      onLogin.add(OnLoginData(code, ctrl.text ?? ''));
     }
   }
 }

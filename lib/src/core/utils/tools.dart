@@ -24,8 +24,8 @@ class Tools {
 
   // Вспомогательный разбор JSON: чтение сообщений и преобразование данных в нативные объекты
   static dynamic jsonParserHelper(Object? key, dynamic value) {
-    if (key == 'ts' && value is String && value.length >= 20 && value.length <= 24) {
-      return DateTime.parse(value);
+    if (key == 'ts' && value is String) {
+      return parseDateTime(value) ?? value;
     }
 
     if (key == 'acs' && value is Map) {
@@ -33,6 +33,27 @@ class Tools {
     }
 
     return value;
+  }
+
+  // ISO-8601 / RFC3339 с сервера (в т.ч. длинный chrono to_rfc3339)
+  static DateTime? parseDateTime(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+
+    if (value is DateTime) {
+      return value;
+    }
+
+    if (value is String && value.isNotEmpty) {
+      try {
+        return DateTime.parse(value);
+      } catch (_) {
+        return null;
+      }
+    }
+    
+    return null;
   }
 
   // Тип чата по wire-id (usr..., grp..., me, fnd, ...)

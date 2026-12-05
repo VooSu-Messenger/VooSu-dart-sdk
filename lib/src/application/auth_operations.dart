@@ -18,7 +18,7 @@ class AuthOperations {
     final data = packet.data as LoginPacketData;
     data.scheme = scheme;
     data.secret = secret;
-    data.cred = [?cred];
+    data.cred = cred == null ? null : [cred];
     packet.data = data;
 
     final ctrl = await _gateway.send(packet) as CtrlMessage;

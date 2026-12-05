@@ -54,10 +54,10 @@ class PacketGateway {
 
     final code = ctrl.code;
     if (ctrl.id != null && ctrl.id != '' && code != null) {
-      _futures.execFuture(ctrl.id, code, ctrl, ctrl.text);
+      _futures.execFuture(ctrl.id, code, ctrl, null);
     }
 
-    if (ctrl.code == 205 && ctrl.text == 'evicted') {
+    if (ctrl.code == 205) {
       final topic = _cache.get('topic', ctrl.topic ?? '');
       topic?.resetSubscription();
     }

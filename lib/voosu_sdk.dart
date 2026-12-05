@@ -213,20 +213,39 @@ class VooSuSdk {
     return login('token', token, cred);
   }
 
-  // Запросить OTP-код на email ({login} scheme=email, secret=base64(email))
+  // Запросить OTP-код на email ({login} scheme=email, secret=base64(email)).
+  // Аккаунт создаётся позже при checkAuthenticationCode, если пользователя ещё нет.
   Future<CtrlMessage> setAuthenticationEmailAddress(String email) {
-    final normalized = email.trim().toLowerCase();
+    final normalized = _normalizeEmail(email);
     final secret = base64.encode(utf8.encode(normalized));
     return login('email', secret, null);
   }
 
-  // Подтвердить код и войти или зарегистрироваться (secret=base64(email:code))
+  // Подтвердить код и войти или зарегистрироваться (secret=base64(email:code)).
   Future<CtrlMessage> checkAuthenticationCode(String email, String code) async {
-    final normalized = email.trim().toLowerCase();
-    final secret = base64.encode(utf8.encode('$normalized:${code.trim()}'));
+    final normalized = _normalizeEmail(email);
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('код обязателен');
+    }
+    
+    final secret = base64.encode(utf8.encode('$normalized:$trimmed'));
     final ctrl = await login('email', secret, null);
-    _authService.setLastLogin(normalized);
+    final ok = (ctrl.code ?? 500) >= 200 && (ctrl.code ?? 500) < 300;
+    if (ok && ctrl.params != null && ctrl.params!['token'] != null) {
+      _authService.setLastLogin(normalized);
+    }
+
     return ctrl;
+  }
+
+  String _normalizeEmail(String email) {
+    final normalized = email.trim().toLowerCase();
+    if (normalized.isEmpty || !normalized.contains('@') || !normalized.contains('.')) {
+      throw ArgumentError('некорректный email');
+    }
+
+    return normalized;
   }
 
   // Открыть чат ({sub})
