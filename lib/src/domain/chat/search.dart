@@ -39,16 +39,14 @@ class Search extends Chat {
     return Future.error(Exception("Публикация в 'fnd' не поддерживается"));
   }
 
-  // setMeta для Search сбрасывает список контактов в дополнение к отправке сообщения
+  // Перед поиском сбрасываем прошлые результаты; после ответа сервера `processMetaSub` заполнит список заново (нельзя чистить после ctrl - meta приходит раньше и иначе результаты сразу затираются)
   @override
   Future<CtrlMessage> setMeta(SetParams params) async {
-    var ctrl = await super.setMeta(params);
     if (_contacts.isNotEmpty) {
       _contacts = {};
       onSubsUpdated.add([]);
     }
-    
-    return ctrl;
+    return super.setMeta(params);
   }
 
   List<Dialog> get results {

@@ -11,8 +11,8 @@ mixin MetaMixin on ChatBase {
     clear = desc.clear ?? clear;
     created = desc.created ?? created;
     defacs = desc.defacs ?? defacs;
-    private = desc.private ?? private;
-    public = desc.public ?? public;
+    private = _mergeJsonMap(private, desc.private);
+    public = _mergeJsonMap(public, desc.public);
     read = desc.read ?? read;
     recv = desc.recv ?? recv;
     seq = desc.seq ?? seq;
@@ -173,5 +173,19 @@ mixin MetaMixin on ChatBase {
       topicSeq: seq ?? 0,
       maxSeq: _maxSeq,
     );
+  }
+
+  // Частичный {set} (например только `un`) не должен затирать остальные ключи
+  dynamic _mergeJsonMap(dynamic current, dynamic incoming) {
+    if (incoming == null) {
+      return current;
+    }
+    if (current is Map && incoming is Map) {
+      return <String, dynamic>{
+        ...Map<String, dynamic>.from(current),
+        ...Map<String, dynamic>.from(incoming),
+      };
+    }
+    return incoming;
   }
 }

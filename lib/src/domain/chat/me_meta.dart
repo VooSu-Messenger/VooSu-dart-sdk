@@ -5,12 +5,31 @@ mixin MeMetaMixin on MeBase {
   void processMetaDesc(ChatInfo desc) {
     var turnOff = (desc.acs != null && !desc.acs!.isPresencer(null)) && acs.isPresencer(null);
 
+    // Полный merge через Chat.processMetaDesc не вызываем - Me свой desc
     acs = desc.acs ?? acs;
     clear = desc.clear ?? clear;
     created = desc.created ?? created;
     defacs = desc.defacs ?? defacs;
-    private = desc.private ?? private;
-    public = desc.public ?? public;
+    if (desc.private != null) {
+      if (private is Map && desc.private is Map) {
+        private = <String, dynamic>{
+          ...Map<String, dynamic>.from(private as Map),
+          ...Map<String, dynamic>.from(desc.private as Map),
+        };
+      } else {
+        private = desc.private;
+      }
+    }
+    if (desc.public != null) {
+      if (public is Map && desc.public is Map) {
+        public = <String, dynamic>{
+          ...Map<String, dynamic>.from(public as Map),
+          ...Map<String, dynamic>.from(desc.public as Map),
+        };
+      } else {
+        public = desc.public;
+      }
+    }
     read = desc.read ?? read;
     recv = desc.recv ?? recv;
     seq = desc.seq ?? seq;
