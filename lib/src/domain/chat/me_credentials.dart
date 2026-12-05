@@ -1,6 +1,12 @@
 part of 'me.dart';
 
 mixin MeCredentialsMixin on MeBase {
+  @override
+  void dropLocalState() {
+    _credentials = [];
+    super.dropLocalState();
+  }
+
   Future<CtrlMessage> deleteCredential(String method, String value) async {
     if (!isOpen) {
       return Future.error(Exception("Нельзя удалить credential в неактивном чате 'me'"));

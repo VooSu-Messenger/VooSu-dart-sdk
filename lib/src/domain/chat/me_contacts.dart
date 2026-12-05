@@ -1,6 +1,12 @@
 part of 'me.dart';
 
 mixin MeContactsMixin on MeBase {
+  @override
+  void dropLocalState() {
+    _contacts.clear();
+    super.dropLocalState();
+  }
+
   List<Dialog> get dialogs {
     return _contacts.values.toList();
   }

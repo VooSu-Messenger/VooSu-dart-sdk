@@ -191,6 +191,7 @@ abstract class ChatBase {
   void processDelMessages(int clear, List<DeleteTransactionRange> delseq);
   void routeData(DataMessage data);
   void resetSubscription();
+  void dropLocalState();
   void _gone();
   void flushMessageRange(int fromId, int untilId);
   DataMessage? flushMessage(int seqId);

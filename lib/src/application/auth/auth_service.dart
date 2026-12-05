@@ -39,6 +39,13 @@ class AuthService {
     _userId = userId;
   }
 
+  void clear() {
+    _userId = null;
+    _lastLogin = null;
+    _authToken = null;
+    _authenticated = false;
+  }
+
   void onLoginSuccessful(CtrlMessage? ctrl) {
     if (ctrl == null) {
       return;

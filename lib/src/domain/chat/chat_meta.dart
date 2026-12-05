@@ -20,7 +20,7 @@ mixin MetaMixin on ChatBase {
     updated = desc.updated ?? updated;
     touched = desc.touched ?? touched;
 
-    if (name == topic_names.TOPIC_ME && !desc.noForwarding!) {
+    if (name == topic_names.TOPIC_ME && desc.noForwarding != true) {
       var me = _protocol.getChat(topic_names.TOPIC_ME);
       if (me != null) {
         me.processMetaSub([
@@ -113,6 +113,12 @@ mixin MetaMixin on ChatBase {
   @override
   void resetSubscription() {
     isOpen = false;
+  }
+
+  @override
+  void dropLocalState() {
+    resetSubscription();
+    _gone();
   }
 
   @override

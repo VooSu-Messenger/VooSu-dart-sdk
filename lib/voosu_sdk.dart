@@ -159,6 +159,29 @@ class VooSuSdk {
     return _connectionService.close();
   }
 
+  // Сброс локального состояния после logout, чтобы следующий пользователь не увидел чужие диалоги / профиль / результаты поиска
+  void clearLocalState() {
+    _futureManager.rejectAllFutures(0, 'logout');
+    final topics = <Chat>[];
+    _cacheManager.forEachChat(topics.add);
+    for (final topic in topics) {
+      topic.dropLocalState();
+    }
+    _cacheManager.clear();
+    _authService.clear();
+  }
+
+  // Закрыть соединение и очистить локальные данные сессии
+  Future<void> logout() async {
+    try {
+      await close();
+    } catch (_) {
+      // соединение могло уже быть закрыто
+    } finally {
+      clearLocalState();
+    }
+  }
+
   // Отправить сообщение сетевого зонда, чтобы убедиться, что соединение живо
   void ping() {
     _connectionService.probe();

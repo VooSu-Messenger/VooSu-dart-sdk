@@ -27,6 +27,12 @@ class Search extends Chat {
     onSubsUpdated.add(_contacts.values.toList());
   }
 
+  @override
+  void dropLocalState() {
+    _contacts = {};
+    super.dropLocalState();
+  }
+
   // Публикация в Search не поддерживается
   @override
   Future<CtrlMessage?> sendMessage(dynamic content, {bool echo = true}) {

@@ -54,4 +54,9 @@ class CacheManager {
   void deleteChat(String topicName) {
     return delete('topic', topicName);
   }
+
+  // Полный сброс кэша (logout / смена пользователя)
+  void clear() {
+    _cache.clear();
+  }
 }
