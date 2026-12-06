@@ -56,7 +56,7 @@ class AuthService {
       return;
     }
 
-    _userId = params['user'];
+    _userId = params['user']?.toString();
     _authenticated = (ctrl.code ?? 0) >= 200 && (ctrl.code ?? 0) < 300;
 
     if (params['token'] != null && params['expires'] != null) {

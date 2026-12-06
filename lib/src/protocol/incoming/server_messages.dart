@@ -161,8 +161,8 @@ class DataMessage {
 
   static DataMessage fromMessage(Map<String, dynamic> msg) {
     return DataMessage(
-      topic: msg['topic'],
-      from: msg['from'],
+      topic: msg['topic']?.toString(),
+      from: msg['from']?.toString(),
       head: msg['head'],
       ts: Tools.parseDateTime(msg['ts']),
       seq: msg['seq'],

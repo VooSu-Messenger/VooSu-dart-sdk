@@ -146,7 +146,7 @@ class Dialog {
     }
 
     return Dialog(
-      user: msg['user'],
+      user: msg['user']?.toString(),
       updated: msg['updated'] != null ? DateTime.parse(msg['updated']) : null,
       touched: msg['touched'] != null ? DateTime.parse(msg['touched']) : null,
       deleted: msg['deleted'] != null ? DateTime.parse(msg['deleted']) : null,
@@ -158,7 +158,7 @@ class Dialog {
       public: msg['public'],
       private: msg['private'],
       online: msg['online'],
-      topic: msg['topic'],
+      topic: msg['topic']?.toString(),
       seq: msg['seq'],
       seen: msg['seen'] != null ? Seen.fromMessages(msg['seen']) : null,
       noForwarding: msg['noForwarding'] ?? false,

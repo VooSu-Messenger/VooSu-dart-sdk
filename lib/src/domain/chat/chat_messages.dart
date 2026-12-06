@@ -62,7 +62,14 @@ mixin MessagesMixin on ChatBase {
     if (!isP2P()) {
       return null;
     }
-    return _users[name];
+    // Peer живёт в `_users` / cache по `usr...`, не по имени `p2p_...`.
+    final selfId = _authService.userId;
+    for (final entry in _users.entries) {
+      if (entry.key != selfId) {
+        return entry.value;
+      }
+    }
+    return null;
   }
 
   Map<String, Dialog> get subscribers {

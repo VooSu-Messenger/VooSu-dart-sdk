@@ -118,10 +118,10 @@ mixin MeMetaMixin on MeBase {
         }
         cont = cached;
 
-        if (topicName != null) {
-          if (Tools.isP2PTopicName(topicName)) {
-            cacheManager.putUser(topicName, cont);
-          }
+        // Ключ пользователя - peer id (`usr...`), не topic `p2p_...`.
+        final peerUserId = cont.user;
+        if (peerUserId != null && peerUserId.isNotEmpty) {
+          cacheManager.putUser(peerUserId, cont);
         }
 
         if (sub.noForwarding == false || sub.noForwarding == null) {
