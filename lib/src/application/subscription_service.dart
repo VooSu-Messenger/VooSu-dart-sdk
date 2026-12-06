@@ -38,21 +38,24 @@ class SubscriptionService {
     data.get = getParams;
 
     if (setParams != null) {
+      // `set` должен быть создан до присваивания полей - иначе имя группы на create теряется
+      data.set ??= SetParams();
+
       if (setParams.sub != null) {
-        data.set?.sub = setParams.sub;
+        data.set!.sub = setParams.sub;
       }
 
       if (setParams.desc != null) {
         if (Tools.isNewGroupTopicName(topicName)) {
-          data.set?.desc = setParams.desc;
+          data.set!.desc = setParams.desc;
         } else if (Tools.isP2PTopicName(topicName) &&
             setParams.desc?.defacs != null) {
-          data.set?.desc = ChatInfo(defacs: setParams.desc?.defacs);
+          data.set!.desc = ChatInfo(defacs: setParams.desc?.defacs);
         }
       }
 
       if (setParams.tags != null) {
-        data.set?.tags = setParams.tags;
+        data.set!.tags = setParams.tags;
       }
     }
 

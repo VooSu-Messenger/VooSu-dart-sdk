@@ -38,7 +38,7 @@ mixin ChatSubscribeMixin on ChatBase {
       created = ctrl.ts!;
       updated = ctrl.ts!;
 
-      // После P2P/new сервер может сменить topic — перекидываем кэш
+      // После P2P/new сервер может сменить topic - перекидываем кэш
       if (oldName != null &&
           name != null &&
           oldName != name &&
@@ -58,6 +58,7 @@ mixin ChatSubscribeMixin on ChatBase {
               created: ctrl.ts,
               updated: ctrl.ts,
               acs: acs,
+              public: setParams?.desc?.public ?? public,
             ),
           ]);
         }
@@ -111,10 +112,16 @@ mixin ChatSubscribeMixin on ChatBase {
       return Future.error(Exception('Чат не открыт'));
     }
 
+    final topicName = name;
     var ctrl = await _protocol.close(name ?? '', unsubscribe);
     resetSubscription();
     if (unsubscribe) {
-      _cacheManager.delete('topic', name ?? '');
+      _cacheManager.delete('topic', topicName ?? '');
+      // Убираем из roster me, иначе группа остаётся в списке
+      final me = _protocol.getChat(topic_names.TOPIC_ME);
+      if (me is Me && topicName != null) {
+        me.processMetaSub([Dialog(topic: topicName, deleted: DateTime.now())]);
+      }
       _gone();
     }
 

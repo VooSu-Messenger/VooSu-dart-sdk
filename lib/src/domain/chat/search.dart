@@ -6,9 +6,9 @@ import 'package:voosu_sdk/src/domain/chat/set_params.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 
-// Специальный случай Chat для поиска контактов и групповых чатов
+// Специальный случай Chat для поиска пользователей (`fnd`)
 class Search extends Chat {
-  // Список пользователей и чатов: uid или chat id -> Dialog
+  // Список пользователей: uid -> Dialog
   Map<String, Dialog> _contacts = {};
 
   Search(ChatContext ctx) : super(topic_names.TOPIC_FND, ctx);
@@ -53,7 +53,8 @@ class Search extends Chat {
     return _contacts.values.toList();
   }
 
-  Future<CtrlMessage> searchPublicChats(String query) {
+  // Поиск пользователей по имени / @username.
+  Future<CtrlMessage> searchUsers(String query) {
     return setMeta(SetParams(desc: ChatInfo(public: {'fn': query.trim()})));
   }
 }
