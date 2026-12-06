@@ -13,9 +13,6 @@ class DefAcs {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'auth': auth,
-      'anon': anon,
-    };
+    return {'auth': auth, 'anon': anon};
   }
 }

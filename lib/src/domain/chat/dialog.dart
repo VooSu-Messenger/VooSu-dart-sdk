@@ -1,5 +1,6 @@
 import 'package:voosu_sdk/src/domain/chat/chat_info.dart';
 import 'package:voosu_sdk/src/domain/access/access_mode.dart';
+import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 
 // Сведения о том, когда собеседник был в сети в последний раз
 class Seen {
@@ -72,6 +73,9 @@ class Dialog {
 
   int? unread;
 
+  /// Последнее сообщение для списка диалогов, из `sub.msg`
+  DataMessage? lastMessage;
+
   Dialog({
     this.user,
     this.updated,
@@ -91,7 +95,23 @@ class Dialog {
     this.created,
     this.mode,
     this.unread,
+    this.lastMessage,
   });
+
+  String? get lastMessagePreview {
+    final content = lastMessage?.content;
+    if (content is Map && content['text'] != null) {
+      final value = content['text'].toString().trim();
+      return value.isEmpty ? null : value;
+    }
+
+    if (content != null) {
+      final value = content.toString().trim();
+      return value.isEmpty ? null : value;
+    }
+
+    return null;
+  }
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{
@@ -117,6 +137,14 @@ class Dialog {
   }
 
   static Dialog fromMessage(Map<String, dynamic> msg) {
+    DataMessage? top;
+    final rawTop = msg['msg'];
+    if (rawTop is Map) {
+      final map = Map<String, dynamic>.from(rawTop);
+      map['topic'] ??= msg['topic'];
+      top = DataMessage.fromMessage(map);
+    }
+
     return Dialog(
       user: msg['user'],
       updated: msg['updated'] != null ? DateTime.parse(msg['updated']) : null,
@@ -135,6 +163,7 @@ class Dialog {
       seen: msg['seen'] != null ? Seen.fromMessages(msg['seen']) : null,
       noForwarding: msg['noForwarding'] ?? false,
       mode: msg['mode'],
+      lastMessage: top,
     );
   }
 
@@ -157,6 +186,8 @@ class Dialog {
       seen: seen,
       noForwarding: noForwarding,
       mode: mode,
+      unread: unread,
+      lastMessage: lastMessage,
     );
   }
 

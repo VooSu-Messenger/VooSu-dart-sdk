@@ -3,17 +3,9 @@ class DelRange {
   int? hi;
   bool? all;
 
-  DelRange({
-    this.low,
-    this.hi,
-    this.all,
-  });
+  DelRange({this.low, this.hi, this.all});
 
   Map<String, dynamic> toJson() {
-    return {
-      'low': low,
-      'hi': hi,
-      'all': all
-    };
+    return {'low': low, 'hi': hi, 'all': all};
   }
 }

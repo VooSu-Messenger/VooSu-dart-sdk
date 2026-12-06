@@ -9,7 +9,9 @@ mixin MeCredentialsMixin on MeBase {
 
   Future<CtrlMessage> deleteCredential(String method, String value) async {
     if (!isOpen) {
-      return Future.error(Exception("Нельзя удалить credential в неактивном чате 'me'"));
+      return Future.error(
+        Exception("Нельзя удалить credential в неактивном чате 'me'"),
+      );
     }
 
     var response = await voosuService.deleteCredential(method, value);

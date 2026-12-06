@@ -38,7 +38,12 @@ class PacketGateway {
     } catch (e) {
       if (pkt.id != null) {
         _logger.error(e.toString());
-        _futures.execFuture(pkt.id, _config.appSettings.networkError, null, 'Error');
+        _futures.execFuture(
+          pkt.id,
+          _config.appSettings.networkError,
+          null,
+          'Error',
+        );
       } else {
         rethrow;
       }
@@ -97,7 +102,9 @@ class PacketGateway {
       return;
     }
 
-    final topic = pres.topic != null ? _cache.get('topic', pres.topic ?? '') : null;
+    final topic = pres.topic != null
+        ? _cache.get('topic', pres.topic ?? '')
+        : null;
     topic?.routePres(pres);
   }
 

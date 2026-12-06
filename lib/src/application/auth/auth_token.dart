@@ -15,8 +15,5 @@ class OnLoginData {
   // Текст ответа
   final String text;
 
-  OnLoginData(
-    this.code,
-    this.text,
-  );
+  OnLoginData(this.code, this.text);
 }

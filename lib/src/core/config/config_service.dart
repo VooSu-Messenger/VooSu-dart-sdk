@@ -29,7 +29,7 @@ class ConfigService {
     if (cfg == null) {
       throw StateError('конфигурация сервера ещё не получена (нужен {hi})');
     }
-    
+
     return cfg;
   }
 

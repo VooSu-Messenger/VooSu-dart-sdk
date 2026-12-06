@@ -149,7 +149,8 @@ class VooSuSdk {
   // Открыть соединение и отправить пакет hello на сервер
   Future connect({bool useStoredToken = false, String? authToken}) async {
     _doSubscriptions();
-    final token = authToken ?? (useStoredToken ? _authService.authToken?.token : null);
+    final token =
+        authToken ?? (useStoredToken ? _authService.authToken?.token : null);
     await _connectionService.connect(authToken: token);
     return hello();
   }
@@ -227,12 +228,19 @@ class VooSuSdk {
   }
 
   // Протокольный {login}. Предпочитайте checkAuthenticationCode / checkAuthenticationToken
-  Future<CtrlMessage> login(String scheme, String secret, Map<String, dynamic>? cred) {
+  Future<CtrlMessage> login(
+    String scheme,
+    String secret,
+    Map<String, dynamic>? cred,
+  ) {
     return _protocol.login(scheme, secret, cred);
   }
 
   // Token-аутентификация ({login} scheme=token)
-  Future<CtrlMessage> checkAuthenticationToken(String token, [Map<String, dynamic>? cred]) {
+  Future<CtrlMessage> checkAuthenticationToken(
+    String token, [
+    Map<String, dynamic>? cred,
+  ]) {
     return login('token', token, cred);
   }
 
@@ -251,7 +259,7 @@ class VooSuSdk {
     if (trimmed.isEmpty) {
       throw ArgumentError('код обязателен');
     }
-    
+
     final secret = base64.encode(utf8.encode('$normalized:$trimmed'));
     final ctrl = await login('email', secret, null);
     final ok = (ctrl.code ?? 500) >= 200 && (ctrl.code ?? 500) < 300;
@@ -264,7 +272,9 @@ class VooSuSdk {
 
   String _normalizeEmail(String email) {
     final normalized = email.trim().toLowerCase();
-    if (normalized.isEmpty || !normalized.contains('@') || !normalized.contains('.')) {
+    if (normalized.isEmpty ||
+        !normalized.contains('@') ||
+        !normalized.contains('.')) {
       throw ArgumentError('некорректный email');
     }
 
@@ -282,7 +292,11 @@ class VooSuSdk {
   }
 
   // Отправить сообщение в чат (create + {pub})
-  Future<dynamic> sendMessage(String chatId, dynamic content, {bool echo = true}) {
+  Future<dynamic> sendMessage(
+    String chatId,
+    dynamic content, {
+    bool echo = true,
+  }) {
     return getChat(chatId).sendMessage(content, echo: echo);
   }
 

@@ -7,7 +7,8 @@ import 'package:voosu_sdk/src/domain/chat/set_params.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_store.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 
 // Сообщения и метаданные: {pub}, {get}, {set}, {del}, {note}

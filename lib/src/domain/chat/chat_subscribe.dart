@@ -6,7 +6,11 @@ mixin ChatSubscribeMixin on ChatBase {
       return Future.error(Exception('на чат уже подписаны'));
     }
 
-    var response = await _protocol.open(name ?? topic_names.TOPIC_NEW, getParams, setParams);
+    var response = await _protocol.open(
+      name ?? topic_names.TOPIC_NEW,
+      getParams,
+      setParams,
+    );
     var ctrl = response is CtrlMessage ? response : null;
     var meta = response is MetaMessage ? response : null;
 
@@ -23,13 +27,26 @@ mixin ChatSubscribeMixin on ChatBase {
     }
 
     isOpen = true;
-    acs = (ctrl.params != null && ctrl.params['acs'] != null) ? AccessMode(ctrl.params['acs']) : acs;
+    acs = (ctrl.params != null && ctrl.params['acs'] != null)
+        ? AccessMode(ctrl.params['acs'])
+        : acs;
 
     if (_new) {
       _new = false;
+      final oldName = name;
       name = ctrl.topic!;
       created = ctrl.ts!;
       updated = ctrl.ts!;
+
+      // После P2P/new сервер может сменить topic — перекидываем кэш
+      if (oldName != null &&
+          name != null &&
+          oldName != name &&
+          oldName != topic_names.TOPIC_ME &&
+          oldName != topic_names.TOPIC_FND) {
+        _cacheManager.delete('topic', oldName);
+        _cacheManager.put('topic', name!, this);
+      }
 
       if (name != topic_names.TOPIC_ME && name != topic_names.TOPIC_FND) {
         var me = _protocol.getChat(topic_names.TOPIC_ME) as Me?;
@@ -41,7 +58,7 @@ mixin ChatSubscribeMixin on ChatBase {
               created: ctrl.ts,
               updated: ctrl.ts,
               acs: acs,
-            )
+            ),
           ]);
         }
       }

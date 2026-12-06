@@ -1,3 +1,3 @@
 # VooSu Dart SDK
 
-Клиентский SDK протокола VooSu для Dart и Flutter.
+Клиентский SDK VooSu для Dart и Flutter.

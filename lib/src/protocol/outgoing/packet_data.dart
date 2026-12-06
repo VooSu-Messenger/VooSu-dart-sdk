@@ -96,11 +96,7 @@ class SubPacketData extends PacketData {
 
   @override
   Map<String, dynamic> toMap() {
-    return {
-      'topic': topic,
-      'set': _wireValue(set),
-      'get': get?.toMap(),
-    };
+    return {'topic': topic, 'set': _wireValue(set), 'get': get?.toMap()};
   }
 }
 

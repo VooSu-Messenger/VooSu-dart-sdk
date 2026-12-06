@@ -32,8 +32,8 @@ class ConnectionService {
 
   Future<void> connect({String? authToken}) async {
     final url = authToken != null && authToken.isNotEmpty
-      ? Tools.makeAuthorizedURL(_options, authToken)
-      : Tools.makeBaseURL(_options);
+        ? Tools.makeAuthorizedURL(_options, authToken)
+        : Tools.makeBaseURL(_options);
     _loggerService.log('Подключение к $url');
     if (isConnected) {
       _loggerService.warn('Переподключение...');

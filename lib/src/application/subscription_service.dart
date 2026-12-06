@@ -10,7 +10,8 @@ import 'package:voosu_sdk/src/domain/chat/search.dart';
 import 'package:voosu_sdk/src/domain/chat/set_params.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 
 // Подписки, реестр чатов, {sub} / {leave}
@@ -22,7 +23,11 @@ class SubscriptionService {
   final CacheManager _cache;
   final ChatContext _topics;
 
-  Future subscribe(String? topicName, GetQuery getParams, SetParams? setParams) {
+  Future subscribe(
+    String? topicName,
+    GetQuery getParams,
+    SetParams? setParams,
+  ) {
     final packet = _packets.generate(packet_types.Sub, topicName);
     final data = packet.data as SubPacketData;
 
@@ -40,7 +45,8 @@ class SubscriptionService {
       if (setParams.desc != null) {
         if (Tools.isNewGroupTopicName(topicName)) {
           data.set?.desc = setParams.desc;
-        } else if (Tools.isP2PTopicName(topicName) && setParams.desc?.defacs != null) {
+        } else if (Tools.isP2PTopicName(topicName) &&
+            setParams.desc?.defacs != null) {
           data.set?.desc = ChatInfo(defacs: setParams.desc?.defacs);
         }
       }

@@ -1,7 +1,8 @@
 import 'package:voosu_sdk/src/application/packet_gateway.dart';
 import 'package:voosu_sdk/src/core/config/config_service.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 
 // Сессия: hello, device token
 class SessionService {

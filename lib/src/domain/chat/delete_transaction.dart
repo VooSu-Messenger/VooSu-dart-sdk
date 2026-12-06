@@ -5,10 +5,7 @@ class DeleteTransactionRange {
   DeleteTransactionRange({this.hi, this.low});
 
   static DeleteTransactionRange fromMessage(Map<String, dynamic> msg) {
-    return DeleteTransactionRange(
-      low: msg['low'],
-      hi: msg['hi'],
-    );
+    return DeleteTransactionRange(low: msg['low'], hi: msg['hi']);
   }
 }
 
@@ -25,9 +22,10 @@ class DeleteTransaction {
     return DeleteTransaction(
       clear: msg['clear'],
       delseq: msg['delseq'] != null && msg['delseq'].length != null
-        ? msg['delseq'].map((del) => DeleteTransactionRange.fromMessage(del))
-          .toList()
-        : [],
+          ? msg['delseq']
+                .map((del) => DeleteTransactionRange.fromMessage(del))
+                .toList()
+          : [],
     );
   }
 }

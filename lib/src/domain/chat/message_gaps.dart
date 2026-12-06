@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:voosu_sdk/src/core/utils/sorted_cache.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 
-// Вычисление и вставка «дыр» (отсутствующих seq) в кэш сообщений чата
+// Вычисление и вставка "дыр" (отсутствующих seq) в кэш сообщений чата
 class MessageGaps {
   const MessageGaps._();
 
@@ -39,35 +39,48 @@ class MessageGaps {
       prev = DataMessage(seq: 0, hi: 0);
     }
 
-    messages.forEach((data, i) {
-      if (data.seq! >= localSeqId) {
-        return;
-      }
+    messages.forEach(
+      (data, i) {
+        if (data.seq! >= localSeqId) {
+          return;
+        }
 
-      if (data.seq == ((prev.hi != null && prev.hi! > 0) ? prev.hi : prev.seq)! + 1) {
-        prev = data;
-        return;
-      }
+        if (data.seq ==
+            ((prev.hi != null && prev.hi! > 0) ? prev.hi : prev.seq)! + 1) {
+          prev = data;
+          return;
+        }
 
-      if (prev.hi != null && prev.hi != 0) {
-        prev.hi = data.hi! > 0 ? data.hi : data.seq;
-        return;
-      }
+        if (prev.hi != null && prev.hi != 0) {
+          prev.hi = data.hi! > 0 ? data.hi : data.seq;
+          return;
+        }
 
-      prev = DataMessage(
-        seq: (data.hi! > 0 ? data.hi! : data.seq)! + 1,
-        hi: data.hi! > 0 ? data.hi : data.seq,
-      );
-      ranges.add(prev);
-    }, null, null);
+        prev = DataMessage(
+          seq: (data.hi! > 0 ? data.hi! : data.seq)! + 1,
+          hi: data.hi! > 0 ? data.hi : data.seq,
+        );
+        ranges.add(prev);
+      },
+      null,
+      null,
+    );
 
     var last = messages.length > 0 ? messages.getLast() : null;
     var effectiveMaxSeq = max(topicSeq, maxSeq);
-    if ((effectiveMaxSeq > 0 && last == null) || (last != null && (((last.hi != null && last.hi! > 0) ? last.hi : last.seq)! < effectiveMaxSeq))) {
+    if ((effectiveMaxSeq > 0 && last == null) ||
+        (last != null &&
+            (((last.hi != null && last.hi! > 0) ? last.hi : last.seq)! <
+                effectiveMaxSeq))) {
       if (last != null && (last.hi != null && last.hi! > 0)) {
         last.hi = effectiveMaxSeq;
       } else {
-        ranges.add(DataMessage(seq: last != null ? last.seq! + 1 : 1, hi: effectiveMaxSeq));
+        ranges.add(
+          DataMessage(
+            seq: last != null ? last.seq! + 1 : 1,
+            hi: effectiveMaxSeq,
+          ),
+        );
       }
     }
 

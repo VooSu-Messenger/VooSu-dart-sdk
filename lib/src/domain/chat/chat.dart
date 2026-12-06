@@ -4,7 +4,8 @@ import 'package:rxdart/rxdart.dart';
 import 'dart:math';
 
 import 'package:voosu_sdk/src/core/chat_context.dart';
-import 'package:voosu_sdk/src/domain/chat/message_status.dart' as message_status;
+import 'package:voosu_sdk/src/domain/chat/message_status.dart'
+    as message_status;
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 import 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
 import 'package:voosu_sdk/src/domain/chat/dialog.dart';
@@ -35,12 +36,7 @@ part 'chat_messages.dart';
 part 'chat_routing.dart';
 part 'chat_meta.dart';
 
-enum ChatType {
-  p2p,
-  group,
-  channel,
-  unknown,
-}
+enum ChatType { p2p, group, channel, unknown }
 
 abstract class ChatBase {
   String? name;
@@ -60,7 +56,10 @@ abstract class ChatBase {
   bool _noEarlierMsgs = false;
   int _maxDel = 0;
   late List<String> tags;
-  final SortedCache<DataMessage> _messages = SortedCache<DataMessage>((a, b) => (a.seq ?? 0) - (b.seq ?? 0), true);
+  final SortedCache<DataMessage> _messages = SortedCache<DataMessage>(
+    (a, b) => (a.seq ?? 0) - (b.seq ?? 0),
+    true,
+  );
 
   bool isOpen = false;
   late DateTime _lastDescUpdate;
@@ -158,7 +157,6 @@ abstract class ChatBase {
     return ChatType.unknown;
   }
 
-
   DateTime get lastDescUpdate {
     return _lastDescUpdate;
   }
@@ -184,6 +182,9 @@ abstract class ChatBase {
   }
 
   Future getMeta(GetQuery params);
+  Future loadHistory(int limit, bool forward);
+  Future syncFrom({int? sinceSeq, int limit = 50});
+  Future fillGaps({int limit = 100});
   void processMetaDesc(ChatInfo desc);
   void processMetaSub(List<Dialog> subscriptions);
   void processMetaTags(List<String> tags);
@@ -199,6 +200,12 @@ abstract class ChatBase {
   Dialog? subscriber(String userId);
 }
 
-class Chat extends ChatBase with ChatSubscribeMixin, MessagingMixin, MessagesMixin, ChatRoutingMixin, MetaMixin {
+class Chat extends ChatBase
+    with
+        ChatSubscribeMixin,
+        MessagingMixin,
+        MessagesMixin,
+        ChatRoutingMixin,
+        MetaMixin {
   Chat(super.topicName, super.ctx);
 }

@@ -24,8 +24,10 @@ abstract class MeBase extends Chat {
   final Map<String, Dialog> _contacts = {};
   List<Credential> _credentials = [];
 
-  PublishSubject<ContactUpdateEvent> onContactUpdate = PublishSubject<ContactUpdateEvent>();
-  PublishSubject<List<Credential>> onCredsUpdated = PublishSubject<List<Credential>>();
+  PublishSubject<ContactUpdateEvent> onContactUpdate =
+      PublishSubject<ContactUpdateEvent>();
+  PublishSubject<List<Credential>> onCredsUpdated =
+      PublishSubject<List<Credential>>();
 
   MeBase(ChatContext ctx) : super(topic_names.TOPIC_ME, ctx);
 
@@ -36,6 +38,7 @@ abstract class MeBase extends Chat {
 }
 
 // Чат `me`: диалоги, credentials, presence
-class Me extends MeBase with MeMetaMixin, MePresenceMixin, MeContactsMixin, MeCredentialsMixin {
+class Me extends MeBase
+    with MeMetaMixin, MePresenceMixin, MeContactsMixin, MeCredentialsMixin {
   Me(super.ctx);
 }

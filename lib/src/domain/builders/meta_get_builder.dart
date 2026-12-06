@@ -92,7 +92,9 @@ class MetaGetBuilder {
     if (chat.getType() == 'me') {
       what['cred'] = true;
     } else {
-      _ctx.logger.error('Некорректный тип чата для MetaGetBuilder:withCreds ${chat.getType()}');
+      _ctx.logger.error(
+        'Некорректный тип чата для MetaGetBuilder:withCreds ${chat.getType()}',
+      );
     }
 
     return this;
@@ -110,7 +112,7 @@ class MetaGetBuilder {
     if (chat.maxSeq <= 0) {
       return this;
     }
-    
+
     return withDel(chat.maxDel + 1, limit);
   }
 

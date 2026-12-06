@@ -35,7 +35,7 @@ mixin MetaMixin on ChatBase {
             recv: desc.recv,
             public: desc.public,
             private: desc.private,
-          )
+          ),
         ]);
       }
     }
@@ -49,11 +49,13 @@ mixin MetaMixin on ChatBase {
       Dialog user;
       if (sub.deleted == null) {
         if (_protocol.isMe(sub.user!) && sub.acs != null) {
-          processMetaDesc(ChatInfo(
-            updated: sub.updated ?? DateTime.now(),
-            touched: sub.updated,
-            acs: sub.acs,
-          ));
+          processMetaDesc(
+            ChatInfo(
+              updated: sub.updated ?? DateTime.now(),
+              touched: sub.updated,
+              acs: sub.acs,
+            ),
+          );
         }
         user = _updateCachedUser(sub.user!, sub)!;
       } else {
@@ -153,6 +155,15 @@ mixin MetaMixin on ChatBase {
       cached.touched = object.touched ?? cached.touched;
       cached.updated = object.updated ?? cached.updated;
       cached.user = object.user ?? cached.user;
+      if (object.seq != null) {
+        cached.seq = max(cached.seq ?? 0, object.seq ?? 0);
+      }
+
+      if (object.unread != null) {
+        cached.unread = object.unread;
+      } else if (cached.seq != null) {
+        cached.unread = (cached.seq ?? 0) - (cached.read ?? 0);
+      }
       _cacheManager.putUser(userId, cached);
     } else {
       _cacheManager.putUser(userId, object);

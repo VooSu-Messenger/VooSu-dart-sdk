@@ -82,6 +82,66 @@ mixin MessagesMixin on ChatBase {
     return _messages.buffer;
   }
 
+  /// Закрыть внутренние дыры (`hi` > 0).
+  /// Пропуск ведущей дыры "загрузить раньше" (`seq == 1`, пока ещё может быть более старая история).
+  @override
+  Future fillGaps({int limit = 100}) async {
+    var outer = 0;
+    while (outer < 100) {
+      outer++;
+      final gaps = messages.where((m) {
+        if (m.hi == null || m.hi! <= 0 || m.seq == null) return false;
+        // Подгрузку более старой истории оставляем loadHistory / скроллу UI.
+        if (m.seq == 1 && !_noEarlierMsgs) return false;
+        return true;
+      }).toList();
+      if (gaps.isEmpty) {
+        return;
+      }
+
+      var progressed = false;
+      for (final gap in List.of(gaps)) {
+        var low = gap.seq!;
+        final end = gap.hi!;
+        if (end < low) continue;
+
+        var inner = 0;
+        while (low <= end && inner < 1000) {
+          inner++;
+          final response = await getMeta(
+            startMetaQuery().withData(low - 1, end + 1, limit).build(),
+          );
+          final ctrl = ProtocolResponse.asCtrl(response);
+          final countRaw = ctrl.params is Map ? ctrl.params['count'] : null;
+          final count = countRaw is int
+              ? countRaw
+              : int.tryParse(countRaw?.toString() ?? '') ?? 0;
+          progressed = true;
+          if (count < limit) {
+            break;
+          }
+          final filled = messages
+              .where(
+                (m) =>
+                    (m.hi == null || m.hi == 0) &&
+                    m.seq != null &&
+                    m.seq! >= low &&
+                    m.seq! <= end,
+              )
+              .map((m) => m.seq!)
+              .fold<int>(low - 1, (a, b) => a > b ? a : b);
+          if (filled < low) {
+            break;
+          }
+          low = filled + 1;
+        }
+      }
+      if (!progressed) {
+        return;
+      }
+    }
+  }
+
   int _msgReceiptCount(String what, int seq) {
     var count = 0;
     if (seq > 0) {
@@ -127,7 +187,10 @@ mixin MessagesMixin on ChatBase {
   void flushMessageRange(int fromId, int untilId) {
     var since = _messages.find(DataMessage(seq: fromId), true);
     if (since >= 0) {
-      _messages.deleteRange(since, _messages.find(DataMessage(seq: untilId), true));
+      _messages.deleteRange(
+        since,
+        _messages.find(DataMessage(seq: untilId), true),
+      );
     }
   }
 }

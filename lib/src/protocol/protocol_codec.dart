@@ -13,9 +13,14 @@ class ProtocolCodec {
   String encodePacket(Packet packet) {
     final formatted = packet.toMap();
     formatted['id'] = packet.id;
-    formatted.keys.where((k) => formatted[k] == null || (formatted[k] is Map && (formatted[k] as Map).isEmpty))
-      .toList()
-      .forEach(formatted.remove);
+    formatted.keys
+        .where(
+          (k) =>
+              formatted[k] == null ||
+              (formatted[k] is Map && (formatted[k] as Map).isEmpty),
+        )
+        .toList()
+        .forEach(formatted.remove);
     return jsonEncode({packet.name: formatted});
   }
 

@@ -3,7 +3,8 @@ import 'package:voosu_sdk/src/application/packet_gateway.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 
 // Операции {login}
 class AuthOperations {
@@ -13,7 +14,11 @@ class AuthOperations {
   final PacketGenerator _packets;
   final AuthService _auth;
 
-  Future<CtrlMessage> login(String scheme, String secret, Map<String, dynamic>? cred) async {
+  Future<CtrlMessage> login(
+    String scheme,
+    String secret,
+    Map<String, dynamic>? cred,
+  ) async {
     final packet = _packets.generate(packet_types.Login, null);
     final data = packet.data as LoginPacketData;
     data.scheme = scheme;

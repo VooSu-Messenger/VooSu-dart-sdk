@@ -56,7 +56,6 @@ class SortedCache<T> {
       } else {
         array.insert(idx, element);
       }
-      
     } else {
       array.add(element);
     }

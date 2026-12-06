@@ -109,17 +109,18 @@ class MetaMessage {
       ts: Tools.parseDateTime(msg['ts']),
       desc: msg['desc'] != null ? ChatInfo.fromMessage(msg['desc']) : null,
       sub: sub != null
-        ? sub.map((sub) => Dialog.fromMessage(sub)).toList()
-        : [],
+          ? sub.map((sub) => Dialog.fromMessage(sub)).toList()
+          : [],
       tags: msg['tags']?.cast<String>(),
       cred: msg['cred'] != null && msg['cred'].length > 0
-        ? msg['cred'].map((dynamic cred) => Credential.fromMessage(cred))
-          .toList()
-          .cast<Credential>()
-        : [],
+          ? msg['cred']
+                .map((dynamic cred) => Credential.fromMessage(cred))
+                .toList()
+                .cast<Credential>()
+          : [],
       del: msg['del'] != null
-        ? DeleteTransaction.fromMessage(msg['del'])
-        : null,
+          ? DeleteTransaction.fromMessage(msg['del'])
+          : null,
     );
   }
 }
@@ -205,6 +206,8 @@ class PresMessage {
 
   final AccessMode? dacs;
 
+  final DateTime? ts;
+
   PresMessage({
     this.topic,
     this.src,
@@ -217,6 +220,7 @@ class PresMessage {
     this.tgt,
     this.acs,
     this.dacs,
+    this.ts,
   });
 
   static PresMessage fromMessage(Map<String, dynamic> msg) {
@@ -227,14 +231,16 @@ class PresMessage {
       seq: msg['seq'],
       clear: msg['clear'],
       delseq: msg['delseq'] != null && msg['delseq'].length != null
-        ? msg['delseq'].map((seq) => DeleteTransactionRange.fromMessage(seq))
-          .toList()
-        : [],
+          ? msg['delseq']
+                .map((seq) => DeleteTransactionRange.fromMessage(seq))
+                .toList()
+          : [],
       ua: msg['ua'],
       act: msg['act'],
       tgt: msg['tgt'],
       acs: msg['acs'] != null ? AccessMode(msg['acs']) : null,
       dacs: msg['dacs'] != null ? AccessMode(msg['dacs']) : null,
+      ts: Tools.parseDateTime(msg['ts']),
     );
   }
 }

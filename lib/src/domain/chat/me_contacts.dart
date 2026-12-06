@@ -35,7 +35,8 @@ mixin MeContactsMixin on MeBase {
         case 'msg':
           oldVal = cont.seq;
           cont.seq = max(cont.seq ?? 0, seq);
-          if (cont.touched == null || (ts != null && cont.touched!.isBefore(ts))) {
+          if (cont.touched == null ||
+              (ts != null && cont.touched!.isBefore(ts))) {
             cont.touched = ts;
           }
           doUpdate = (oldVal != cont.seq);
@@ -49,7 +50,8 @@ mixin MeContactsMixin on MeBase {
 
       if ((cont.seq ?? 0) < (cont.recv ?? 0)) {
         cont.seq = cont.recv;
-        if (cont.touched == null || (ts != null && cont.touched!.isBefore(ts))) {
+        if (cont.touched == null ||
+            (ts != null && cont.touched!.isBefore(ts))) {
           cont.touched = ts;
         }
         doUpdate = true;
@@ -93,6 +95,8 @@ mixin MeContactsMixin on MeBase {
 
   bool? isDialogArchived(String topicName) {
     var cont = _contacts[topicName];
-    return cont != null ? ((cont.private && cont.private.arch) ? true : false) : null;
+    return cont != null
+        ? ((cont.private && cont.private.arch) ? true : false)
+        : null;
   }
 }

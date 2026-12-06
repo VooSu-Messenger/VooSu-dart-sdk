@@ -33,16 +33,14 @@ class FutureManager {
       return;
     }
 
-    callbacks.completer?.completeError(
-      Exception(errorText ?? 'error ($code)'),
-    );
+    callbacks.completer?.completeError(Exception(errorText ?? 'error ($code)'));
   }
 
   void checkExpiredFutures() {
     final exception = Exception('Таймаут (504)');
-    final expires = DateTime.now().subtract(Duration(
-        milliseconds: _configService.appSettings.expireFuturesTimeout,
-    ));
+    final expires = DateTime.now().subtract(
+      Duration(milliseconds: _configService.appSettings.expireFuturesTimeout),
+    );
     final markForRemoval = <String>[];
 
     _pendingFutures.forEach((String key, FutureCallback featureCB) {
@@ -69,7 +67,9 @@ class FutureManager {
   }
 
   void rejectAllFutures(int code, String reason) {
-    final error = Exception(reason.isEmpty ? 'request rejected ($code)' : reason);
+    final error = Exception(
+      reason.isEmpty ? 'request rejected ($code)' : reason,
+    );
     for (final cb in _pendingFutures.values) {
       cb.completer?.completeError(error);
     }

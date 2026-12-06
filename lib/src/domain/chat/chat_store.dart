@@ -45,16 +45,6 @@ class CacheManager {
     return delete('user', userId);
   }
 
-  // Обёртка над `put`: помещает чат в кэш
-  void putTopic(Chat topic) {
-    return put('topic', (topic.name ?? ''), topic);
-  }
-
-  // Обёртка над `delete`: удаляет чат из кэша по id
-  void deleteChat(String topicName) {
-    return delete('topic', topicName);
-  }
-
   // Полный сброс кэша (logout / смена пользователя)
   void clear() {
     _cache.clear();

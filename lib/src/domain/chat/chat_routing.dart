@@ -27,9 +27,12 @@ mixin ChatRoutingMixin on ChatBase {
     onNewMessage.add(data);
 
     var me = _protocol.getChat(topic_names.TOPIC_ME) as Me;
-    me.setMsgReadRecv(name ?? '', (data.from == null || _protocol.isMe(data.from!))
-      ? 'read'
-      : 'msg', data.seq!, data.ts);
+    me.setMsgReadRecv(
+      name ?? '',
+      (data.from == null || _protocol.isMe(data.from!)) ? 'read' : 'msg',
+      data.seq!,
+      data.ts,
+    );
   }
 
   void routeMeta(MetaMessage meta) {
@@ -71,7 +74,9 @@ mixin ChatRoutingMixin on ChatBase {
         if (user != null) {
           user.online = pres.what == 'on';
         } else {
-          _loggerService.warn('Обновление presence для неизвестного пользователя${name ?? ''} ${pres.src ?? ''}');
+          _loggerService.warn(
+            'Обновление presence для неизвестного пользователя${name ?? ''} ${pres.src ?? ''}',
+          );
         }
         break;
 
@@ -100,12 +105,16 @@ mixin ChatRoutingMixin on ChatBase {
           }
         } else {
           user.acs!.updateAll(pres.dacs);
-          processMetaSub([Dialog(user: userId, updated: DateTime.now(), acs: user.acs)]);
+          processMetaSub([
+            Dialog(user: userId, updated: DateTime.now(), acs: user.acs),
+          ]);
         }
 
         break;
       default:
-        _loggerService.log('Игнорировано обновление presence ${pres.what ?? ''}');
+        _loggerService.log(
+          'Игнорировано обновление presence ${pres.what ?? ''}',
+        );
     }
 
     onUserStatus.add(pres);

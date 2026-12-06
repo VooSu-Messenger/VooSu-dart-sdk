@@ -29,7 +29,8 @@ const int OWNER = 0x80;
 const int INVALID = 0x100000;
 
 // Битовая маска для проверки режимов доступа
-const int AccessModePermissionsBITMASK = JOIN | READ | WRITE | PRES | APPROVE | SHARE | DELETE | OWNER;
+const int AccessModePermissionsBITMASK =
+    JOIN | READ | WRITE | PRES | APPROVE | SHARE | DELETE | OWNER;
 
 // Контроль доступа в основном полезен для групповых чатов.
 // Для `me` и P2P его применение ограничено presence и запретом начинать P2P-разговоры
@@ -59,7 +60,9 @@ class AccessMode {
   // Создать новый экземпляр, передав `AccessMode` или `Map<String, dynamic>`
   AccessMode(dynamic acs) {
     if (acs != null) {
-      _given = acs['given'] is int ? acs['given'] : AccessMode.decode(acs['given']);
+      _given = acs['given'] is int
+          ? acs['given']
+          : AccessMode.decode(acs['given']);
       _want = acs['want'] is int ? acs['want'] : AccessMode.decode(acs['want']);
 
       if (acs['mode'] != null) {

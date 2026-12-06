@@ -76,8 +76,12 @@ class ChatInfo {
   // Создать новый экземпляр из полученного сообщения
   static ChatInfo fromMessage(Map<String, dynamic> msg) {
     return ChatInfo(
-      created: msg['created'] != null ? DateTime.tryParse(msg['created']) : DateTime.now(),
-      updated: msg['updated'] != null ? DateTime.tryParse(msg['updated']) : DateTime.now(),
+      created: msg['created'] != null
+          ? DateTime.tryParse(msg['created'])
+          : DateTime.now(),
+      updated: msg['updated'] != null
+          ? DateTime.tryParse(msg['updated'])
+          : DateTime.now(),
       acs: msg['acs'] != null ? AccessMode(msg['acs']) : null,
       public: msg['public'],
       private: msg['private'],
@@ -88,7 +92,9 @@ class ChatInfo {
       recv: msg['recv'],
       clear: msg['clear'],
       noForwarding: msg['noForwarding'],
-      touched: msg['touched'] != null ? DateTime.tryParse(msg['touched']) : null,
+      touched: msg['touched'] != null
+          ? DateTime.tryParse(msg['touched'])
+          : null,
     );
   }
 }

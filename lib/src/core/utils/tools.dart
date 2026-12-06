@@ -52,7 +52,7 @@ class Tools {
         return null;
       }
     }
-    
+
     return null;
   }
 
@@ -66,6 +66,7 @@ class Tools {
       'nch': 'grp',
       'chn': 'grp',
       'usr': 'p2p',
+      'p2p': 'p2p',
       'sys': 'sys',
     };
 
@@ -97,7 +98,8 @@ class Tools {
     }
 
     final prefix = topicName.substring(0, 3);
-    return prefix == topic_names.TOPIC_NEW || prefix == topic_names.TOPIC_NEW_CHAN;
+    return prefix == topic_names.TOPIC_NEW ||
+        prefix == topic_names.TOPIC_NEW_CHAN;
   }
 
   // Канал?
@@ -107,7 +109,8 @@ class Tools {
     }
 
     final prefix = topicName.substring(0, 3);
-    return prefix == topic_names.TOPIC_CHAN || prefix == topic_names.TOPIC_NEW_CHAN;
+    return prefix == topic_names.TOPIC_CHAN ||
+        prefix == topic_names.TOPIC_NEW_CHAN;
   }
 
   // Создать URL с авторизацией

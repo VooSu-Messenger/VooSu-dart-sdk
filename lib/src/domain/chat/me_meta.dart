@@ -3,7 +3,9 @@ part of 'me.dart';
 mixin MeMetaMixin on MeBase {
   @override
   void processMetaDesc(ChatInfo desc) {
-    var turnOff = (desc.acs != null && !desc.acs!.isPresencer(null)) && acs.isPresencer(null);
+    var turnOff =
+        (desc.acs != null && !desc.acs!.isPresencer(null)) &&
+        acs.isPresencer(null);
 
     // Полный merge через Chat.processMetaDesc не вызываем - Me свой desc
     acs = desc.acs ?? acs;
@@ -58,7 +60,8 @@ mixin MeMetaMixin on MeBase {
   void processMetaSub(List<Dialog> subscriptions) {
     for (var sub in subscriptions) {
       var topicName = sub.topic;
-      if (topicName == topic_names.TOPIC_FND || topicName == topic_names.TOPIC_ME) {
+      if (topicName == topic_names.TOPIC_FND ||
+          topicName == topic_names.TOPIC_ME) {
         continue;
       }
 
@@ -92,6 +95,23 @@ mixin MeMetaMixin on MeBase {
           cached.touched = sub.touched ?? cached.touched;
           cached.updated = sub.updated ?? cached.updated;
           cached.user = sub.user ?? cached.user;
+          if (sub.seq != null) {
+            cached.seq = max(cached.seq ?? 0, sub.seq ?? 0);
+          }
+
+          if (sub.unread != null) {
+            cached.unread = sub.unread;
+          } else if (cached.seq != null) {
+            cached.unread = (cached.seq ?? 0) - (cached.read ?? 0);
+          }
+
+          if (sub.lastMessage != null) {
+            final incomingSeq = sub.lastMessage!.seq ?? 0;
+            final cachedSeq = cached.lastMessage?.seq ?? 0;
+            if (incomingSeq >= cachedSeq) {
+              cached.lastMessage = sub.lastMessage;
+            }
+          }
         } else {
           cached = sub;
           _contacts[(topicName ?? '')] = sub;
@@ -135,7 +155,8 @@ mixin MeMetaMixin on MeBase {
           if (idx < 0) {
             if (cr.done == false || cr.done == null) {
               idx = _credentials.indexWhere((el) {
-                return el.meth == cr.meth && (el.done == false || cr.done == null);
+                return el.meth == cr.meth &&
+                    (el.done == false || cr.done == null);
               });
 
               if (idx >= 0) {

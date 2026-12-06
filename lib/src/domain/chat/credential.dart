@@ -19,11 +19,7 @@ class Credential {
   Credential({this.meth, this.val, this.resp, this.params, this.done});
 
   static Credential fromMessage(Map<String, dynamic> msg) {
-    return Credential(
-      meth: msg['meth'],
-      val: msg['val'],
-      done: msg['done'],
-    );
+    return Credential(meth: msg['meth'], val: msg['val'], done: msg['done']);
   }
 
   Map<String, dynamic> toJson() {

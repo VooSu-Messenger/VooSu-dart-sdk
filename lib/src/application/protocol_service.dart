@@ -59,15 +59,22 @@ class ClientService {
 
   void handleInfoMessage(InfoMessage? info) => _gateway.handleInfoMessage(info);
 
-  Future hello({String? deviceToken}) => _session.hello(deviceToken: deviceToken);
+  Future hello({String? deviceToken}) =>
+      _session.hello(deviceToken: deviceToken);
 
-  Future<CtrlMessage> login(String scheme, String secret, Map<String, dynamic>? cred) => _authOps.login(scheme, secret, cred);
+  Future<CtrlMessage> login(
+    String scheme,
+    String secret,
+    Map<String, dynamic>? cred,
+  ) => _authOps.login(scheme, secret, cred);
 
   bool isMe(String userId) => _authOps.isMe(userId);
 
-  Future open(String? topicName, GetQuery getParams, SetParams? setParams) => _subscriptions.subscribe(topicName, getParams, setParams);
+  Future open(String? topicName, GetQuery getParams, SetParams? setParams) =>
+      _subscriptions.subscribe(topicName, getParams, setParams);
 
-  Future close(String topicName, bool unsubscribe) => _subscriptions.leave(topicName, unsubscribe);
+  Future close(String topicName, bool unsubscribe) =>
+      _subscriptions.leave(topicName, unsubscribe);
 
   Chat? getChat(String? topicName) => _subscriptions.getChat(topicName);
 
@@ -75,27 +82,37 @@ class ClientService {
 
   Chat createChannel() => _subscriptions.createChannel();
 
-  Chat createPrivateChat(String peerUserId) => _subscriptions.createPrivateChat(peerUserId);
+  Chat createPrivateChat(String peerUserId) =>
+      _subscriptions.createPrivateChat(peerUserId);
 
-  Message draftMessage(String topicName, dynamic data, bool? echo) => _messaging.draftMessage(topicName, data, echo);
+  Message draftMessage(String topicName, dynamic data, bool? echo) =>
+      _messaging.draftMessage(topicName, data, echo);
 
   Future sendDraft(Message message) => _messaging.sendDraft(message);
 
-  Future getMeta(String topicName, GetQuery params) => _messaging.getMeta(topicName, params);
+  Future getMeta(String topicName, GetQuery params) =>
+      _messaging.getMeta(topicName, params);
 
-  Future setMeta(String topicName, SetParams params) => _messaging.setMeta(topicName, params);
+  Future setMeta(String topicName, SetParams params) =>
+      _messaging.setMeta(topicName, params);
 
-  Future deleteMessages(String topicName, List<DelRange> ranges, bool hard) => _messaging.deleteMessages(topicName, ranges, hard);
+  Future deleteMessages(String topicName, List<DelRange> ranges, bool hard) =>
+      _messaging.deleteMessages(topicName, ranges, hard);
 
-  Future deleteChat(String topicName, bool hard) => _messaging.deleteChat(topicName, hard);
+  Future deleteChat(String topicName, bool hard) =>
+      _messaging.deleteChat(topicName, hard);
 
-  Future removeChatMember(String topicName, String userId) => _messaging.removeChatMember(topicName, userId);
+  Future removeChatMember(String topicName, String userId) =>
+      _messaging.removeChatMember(topicName, userId);
 
-  Future deleteCredential(String method, String value) => _messaging.deleteCredential(method, value);
+  Future deleteCredential(String method, String value) =>
+      _messaging.deleteCredential(method, value);
 
   Future deleteAccount(bool hard) => _messaging.deleteAccount(hard);
 
-  Future note(String topicName, String what, int seq) => _messaging.note(topicName, what, seq);
+  Future note(String topicName, String what, int seq) =>
+      _messaging.note(topicName, what, seq);
 
-  Future sendChatAction(String topicName) => _messaging.sendChatAction(topicName);
+  Future sendChatAction(String topicName) =>
+      _messaging.sendChatAction(topicName);
 }

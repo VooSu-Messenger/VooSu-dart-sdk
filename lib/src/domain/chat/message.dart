@@ -1,7 +1,9 @@
 import 'package:rxdart/rxdart.dart';
 
-import 'package:voosu_sdk/src/domain/chat/message_status.dart' as message_status;
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/domain/chat/message_status.dart'
+    as message_status;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';

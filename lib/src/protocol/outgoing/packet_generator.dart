@@ -1,4 +1,5 @@
-import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart' as packet_types;
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 import 'package:voosu_sdk/src/core/config/config_service.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
@@ -23,26 +24,15 @@ class PacketGenerator {
         break;
 
       case packet_types.Login:
-        packetData = LoginPacketData(
-          scheme: null,
-          secret: null,
-          cred: null,
-        );
+        packetData = LoginPacketData(scheme: null, secret: null, cred: null);
         break;
 
       case packet_types.Sub:
-        packetData = SubPacketData(
-          topic: topicName,
-          set: null,
-          get: null,
-        );
+        packetData = SubPacketData(topic: topicName, set: null, get: null);
         break;
 
       case packet_types.Leave:
-        packetData = LeavePacketData(
-          topic: topicName,
-          unsub: false,
-        );
+        packetData = LeavePacketData(topic: topicName, unsub: false);
         break;
 
       case packet_types.Pub:
@@ -88,11 +78,7 @@ class PacketGenerator {
         break;
 
       case packet_types.Note:
-        packetData = NotePacketData(
-          topic: topicName,
-          seq: null,
-          what: null,
-        );
+        packetData = NotePacketData(topic: topicName, seq: null, what: null);
         break;
       default:
         throw UnsupportedError('Неподдерживаемый тип пакета: $type');

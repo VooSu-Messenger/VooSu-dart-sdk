@@ -6,6 +6,7 @@ mixin MessagingMixin on ChatBase {
     return _protocol.getMeta(name ?? '', params);
   }
 
+  @override
   Future loadHistory(int limit, bool forward) {
     var query = startMetaQuery();
     if (forward) {
@@ -18,13 +19,26 @@ mixin MessagingMixin on ChatBase {
     if (!forward) {
       future = future.then((response) {
         final ctrl = ProtocolResponse.asCtrl(response);
-        if (ctrl.params != null && (ctrl.params['count'] == null || ctrl.params['count'] == 0)) {
+        if (ctrl.params != null &&
+            (ctrl.params['count'] == null || ctrl.params['count'] == 0)) {
           _noEarlierMsgs = true;
         }
       });
     }
 
     return future;
+  }
+
+  /// Одна страница catch-up: сообщения с seq > [sinceSeq].
+  /// Явный [sinceSeq] `0` - окно с начала запроса (последние [limit] строк).
+  /// Null при пустом кэше - откат к более ранней истории.
+  @override
+  Future syncFrom({int? sinceSeq, int limit = 50}) {
+    if (sinceSeq == null && maxSeq <= 0) {
+      return loadHistory(limit, false);
+    }
+    final since = sinceSeq ?? maxSeq;
+    return getMeta(startMetaQuery().withData(since, null, limit).build());
   }
 
   Future<CtrlMessage> setMeta(SetParams params) async {
@@ -77,12 +91,22 @@ mixin MessagingMixin on ChatBase {
 
   Future<CtrlMessage> updateMode(String? userId, String update) {
     var user = userId != null && userId != '' ? subscriber(userId) : null;
-    var am = user != null ? user.acs!.updateGiven(update).getGiven() : getAccessMode().updateWant(update).getWant();
-    return setMeta(SetParams(sub: Dialog(user: userId, mode: am)));
+    var am = user != null
+        ? user.acs!.updateGiven(update).getGiven()
+        : getAccessMode().updateWant(update).getWant();
+    return setMeta(
+      SetParams(
+        sub: Dialog(user: userId, mode: am),
+      ),
+    );
   }
 
   Future<CtrlMessage> invite(String userId, String mode) {
-    return setMeta(SetParams(sub: Dialog(user: userId, mode: mode)));
+    return setMeta(
+      SetParams(
+        sub: Dialog(user: userId, mode: mode),
+      ),
+    );
   }
 
   Future archive(bool archive) {
@@ -90,12 +114,18 @@ mixin MessagingMixin on ChatBase {
       return Future.error(Exception('Нельзя публиковать в неактивном чате'));
     }
 
-    return setMeta(SetParams(desc: ChatInfo(private: {'archive': archive ? true : DEL_CHAR})));
+    return setMeta(
+      SetParams(
+        desc: ChatInfo(private: {'archive': archive ? true : DEL_CHAR}),
+      ),
+    );
   }
 
   Future<CtrlMessage> deleteMessages(List<DelRange> ranges, bool hard) async {
     if (!isOpen) {
-      return Future.error(Exception('Нельзя удалять сообщения в неактивном чате'));
+      return Future.error(
+        Exception('Нельзя удалять сообщения в неактивном чате'),
+      );
     }
 
     ranges.sort((r1, r2) {
@@ -126,7 +156,7 @@ mixin MessagingMixin on ChatBase {
       result = _protocol.deleteMessages(name ?? '', toSend, hard);
     } else {
       result = Future.value({
-        'params': {'del': 0}
+        'params': {'del': 0},
       });
     }
 
@@ -187,7 +217,9 @@ mixin MessagingMixin on ChatBase {
 
   Future<CtrlMessage> removeChatMember(String userId) async {
     if (!isOpen) {
-      return Future.error(Exception('Нельзя удалить подписку в неактивном чате'));
+      return Future.error(
+        Exception('Нельзя удалить подписку в неактивном чате'),
+      );
     }
 
     var ctrl = await _protocol.removeChatMember(name ?? '', userId);

@@ -4,12 +4,7 @@ class GetOptsType {
   String? topic;
   String? user;
 
-  GetOptsType({
-    this.ims,
-    this.limit,
-    this.topic,
-    this.user,
-  });
+  GetOptsType({this.ims, this.limit, this.topic, this.user});
 
   static GetOptsType fromMessage(Map<String, dynamic> msg) {
     return GetOptsType(
@@ -48,11 +43,7 @@ class GetDataType {
   }
 
   Map<String, dynamic> toMap() {
-    var map = {
-      'since': since,
-      'before': before,
-      'limit': limit,
-    };
+    var map = {'since': since, 'before': before, 'limit': limit};
     map.removeWhere((key, value) => value == null);
     return map;
   }
@@ -94,7 +85,7 @@ class GetQuery {
 
   Map<String, dynamic> toMap() {
     var map = {
-      'topic':topic,
+      'topic': topic,
       'cred': cred,
       'what': what,
       'data': data?.toMap(),

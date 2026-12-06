@@ -6,7 +6,7 @@ String get platformName {
   if (Platform.isAndroid) {
     return 'Android';
   }
-  
+
   if (Platform.isFuchsia) {
     return 'Fuchsia';
   }

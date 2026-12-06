@@ -30,11 +30,15 @@ mixin MePresenceMixin on MeBase {
           }
           break;
         case 'msg':
-          cont.touched = DateTime.now();
+          cont.touched = pres.ts ?? DateTime.now();
           cont.seq = (pres.seq ?? 0) | 0;
           if (pres.act == null || voosuService.isMe(pres.act ?? '')) {
-            cont.read = cont.read != null && cont.read != 0 ? max((cont.read ?? 0), (cont.seq ?? 0)) : cont.seq;
-            cont.recv = cont.recv != null && cont.recv != 0 ? max((cont.read ?? 0), (cont.recv ?? 0)) : cont.read;
+            cont.read = cont.read != null && cont.read != 0
+                ? max((cont.read ?? 0), (cont.seq ?? 0))
+                : cont.seq;
+            cont.recv = cont.recv != null && cont.recv != 0
+                ? max((cont.read ?? 0), (cont.recv ?? 0))
+                : cont.read;
           }
           cont.unread = (cont.seq ?? 0) - ((cont.read ?? 0) | 0);
           break;
@@ -54,12 +58,18 @@ mixin MePresenceMixin on MeBase {
           break;
         case 'recv':
           pres.seq = (pres.seq ?? 0) | 0;
-          cont.recv = cont.recv != null && cont.recv != 0 ? max((cont.recv ?? 0), (pres.seq ?? 0)) : pres.seq;
+          cont.recv = cont.recv != null && cont.recv != 0
+              ? max((cont.recv ?? 0), (pres.seq ?? 0))
+              : pres.seq;
           break;
         case 'read':
           pres.seq = (pres.seq ?? 0) | 0;
-          cont.read = cont.read != null && cont.read != 0 ? max((cont.read ?? 0), (pres.seq ?? 0)) : pres.seq;
-          cont.recv = cont.recv != null && cont.recv != 0 ? max((cont.read ?? 0), (cont.recv ?? 0)) : cont.recv;
+          cont.read = cont.read != null && cont.read != 0
+              ? max((cont.read ?? 0), (pres.seq ?? 0))
+              : pres.seq;
+          cont.recv = cont.recv != null && cont.recv != 0
+              ? max((cont.read ?? 0), (cont.recv ?? 0))
+              : cont.recv;
           cont.unread = (cont.seq ?? 0) - (cont.read ?? 0);
           break;
         case 'gone':
@@ -69,7 +79,9 @@ mixin MePresenceMixin on MeBase {
         case 'del':
           break;
         default:
-          loggerService.log("Неподдерживаемое обновление статуса присутствия в 'me' ${pres.what ?? ''}");
+          loggerService.log(
+            "Неподдерживаемое обновление статуса присутствия в 'me' ${pres.what ?? ''}",
+          );
       }
 
       onContactUpdate.add(ContactUpdateEvent(pres.what!, cont));
@@ -78,10 +90,14 @@ mixin MePresenceMixin on MeBase {
         AccessMode? acs = AccessMode(pres.dacs);
 
         if (acs.mode == INVALID) {
-          loggerService.error('Некорректное обновление режима доступа ${pres.src ?? ''} ${pres.dacs}');
+          loggerService.error(
+            'Некорректное обновление режима доступа ${pres.src ?? ''} ${pres.dacs}',
+          );
           return;
         } else if (acs.mode == NONE) {
-          loggerService.warn('Удаление несуществующей подписки ${pres.src ?? ''} ${pres.dacs}');
+          loggerService.warn(
+            'Удаление несуществующей подписки ${pres.src ?? ''} ${pres.dacs}',
+          );
         } else {
           getMeta(startMetaQuery().withOneSub(null, pres.src).build());
           _contacts[pres.src ?? ''] = Dialog(
@@ -91,6 +107,18 @@ mixin MePresenceMixin on MeBase {
             acs: acs,
           );
         }
+      } else if (pres.what == 'msg' && (pres.src ?? '').isNotEmpty) {
+        // Неизвестный диалог: заглушка и обновление sub meta для preview/seq
+        final stub = Dialog(
+          topic: pres.src,
+          touched: pres.ts ?? DateTime.now(),
+          seq: (pres.seq ?? 0) | 0,
+          unread: (pres.seq ?? 0) | 0,
+          online: false,
+        );
+        _contacts[pres.src!] = stub;
+        onContactUpdate.add(ContactUpdateEvent('msg', stub));
+        getMeta(startMetaQuery().withOneSub(null, pres.src).build());
       } else if (pres.what == 'tags') {
         getMeta(startMetaQuery().withTags().build());
       }
