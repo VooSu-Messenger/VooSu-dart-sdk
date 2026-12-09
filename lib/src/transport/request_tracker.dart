@@ -13,6 +13,12 @@ class FutureManager {
   FutureManager(this._configService, this._loggerService);
 
   Future<dynamic> makeFuture(String id) {
+    final existing = _pendingFutures.remove(id);
+    if (existing?.completer != null && !(existing!.completer!.isCompleted)) {
+      existing.completer!.completeError(
+        Exception('replaced pending request ($id)'),
+      );
+    }
     final completer = Completer<dynamic>();
     _pendingFutures[id] = FutureCallback(
       completer: completer,

@@ -53,8 +53,22 @@ class Search extends Chat {
     return _contacts.values.toList();
   }
 
-  // Поиск пользователей по имени / @username.
-  Future<CtrlMessage> searchUsers(String query) {
-    return setMeta(SetParams(desc: ChatInfo(public: {'fn': query.trim()})));
+  /// Поиск пользователей и discoverable-групп по имени / @username.
+  /// [limit]/[offset] - пагинация на сервере (`desc.public.limit|offset`).
+  Future<CtrlMessage> searchUsers(
+    String query, {
+    int? limit,
+    int? offset,
+  }) {
+    final public = <String, dynamic>{'fn': query.trim()};
+    if (limit != null && limit > 0) {
+      public['limit'] = limit;
+    }
+
+    if (offset != null && offset >= 0) {
+      public['offset'] = offset;
+    }
+
+    return setMeta(SetParams(desc: ChatInfo(public: public)));
   }
 }

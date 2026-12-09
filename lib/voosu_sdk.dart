@@ -98,6 +98,8 @@ class VooSuSdk {
     });
 
     _onConnectedSubscription ??= _connectionService.onOpen.listen((_) {
+      // После disconnect таймер гасится stopCheckingExpiredFutures - нужно запустить снова
+      _futureManager.startCheckingExpiredFutures();
       _futureManager.checkExpiredFutures();
       onConnected.add(null);
     });
@@ -152,7 +154,10 @@ class VooSuSdk {
     final token =
         authToken ?? (useStoredToken ? _authService.authToken?.token : null);
     await _connectionService.connect(authToken: token);
-    return hello();
+    return hello().timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => throw TimeoutException('hello timeout'),
+    );
   }
 
   // Закрыть текущее соединение
@@ -342,9 +347,9 @@ class VooSuSdk {
     _protocol.note(chatId, what, seq);
   }
 
-  // Разослать typing ({note} what=kp)
-  void sendChatAction(String chatId) async {
-    await _protocol.sendChatAction(chatId);
+  // Разослать typing ({note} what=kp) - без ожидания {ctrl}
+  void sendChatAction(String chatId) {
+    unawaited(_protocol.sendChatAction(chatId));
   }
 
   // Получить чат по id (один экземпляр на id в кэше)

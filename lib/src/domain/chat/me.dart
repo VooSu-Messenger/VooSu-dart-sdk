@@ -17,6 +17,7 @@ part 'me_contacts.dart';
 part 'me_credentials.dart';
 part 'me_meta.dart';
 part 'me_presence.dart';
+part 'me_search.dart';
 
 // Базовое состояние чата `me` (диалоги, credentials)
 abstract class MeBase extends Chat {
@@ -36,8 +37,13 @@ abstract class MeBase extends Chat {
   }
 }
 
-// Чат `me`: диалоги, credentials, presence
+// Чат `me`: диалоги, credentials, presence, поиск сообщений
 class Me extends MeBase
-    with MeMetaMixin, MePresenceMixin, MeContactsMixin, MeCredentialsMixin {
+    with
+        MeMetaMixin,
+        MePresenceMixin,
+        MeContactsMixin,
+        MeCredentialsMixin,
+        MeSearchMixin {
   Me(super.ctx);
 }

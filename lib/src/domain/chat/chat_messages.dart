@@ -92,9 +92,13 @@ mixin MessagesMixin on ChatBase {
   /// Закрыть внутренние дыры (`hi` > 0).
   /// Пропуск ведущей дыры "загрузить раньше" (`seq == 1`, пока ещё может быть более старая история).
   @override
-  Future fillGaps({int limit = 100}) async {
+  Future fillGaps({int limit = 50}) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 8));
     var outer = 0;
-    while (outer < 100) {
+    while (outer < 20) {
+      if (DateTime.now().isAfter(deadline)) {
+        return;
+      }
       outer++;
       final gaps = messages.where((m) {
         if (m.hi == null || m.hi! <= 0 || m.seq == null) return false;
@@ -107,13 +111,19 @@ mixin MessagesMixin on ChatBase {
       }
 
       var progressed = false;
-      for (final gap in List.of(gaps)) {
+      for (final gap in List.of(gaps.take(5))) {
+        if (DateTime.now().isAfter(deadline)) {
+          return;
+        }
         var low = gap.seq!;
         final end = gap.hi!;
         if (end < low) continue;
 
         var inner = 0;
-        while (low <= end && inner < 1000) {
+        while (low <= end && inner < 20) {
+          if (DateTime.now().isAfter(deadline)) {
+            return;
+          }
           inner++;
           final response = await getMeta(
             startMetaQuery().withData(low - 1, end + 1, limit).build(),

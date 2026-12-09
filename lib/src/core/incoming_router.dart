@@ -8,15 +8,24 @@ class IncomingMessageRouter {
   IncomingMessageRouter(this._protocol);
 
   void route(ServerMessage message) {
+    // Обрабатываем каждую ветку - в одном JSON-кадре могут быть ctrl+meta и др
     if (message.ctrl != null) {
       _protocol.handleCtrlMessage(message.ctrl);
-    } else if (message.meta != null) {
+    }
+
+    if (message.meta != null) {
       _protocol.handleMetaMessage(message.meta);
-    } else if (message.data != null) {
+    }
+
+    if (message.data != null) {
       _protocol.handleDataMessage(message.data);
-    } else if (message.pres != null) {
+    }
+
+    if (message.pres != null) {
       _protocol.handlePresMessage(message.pres);
-    } else if (message.info != null) {
+    }
+
+    if (message.info != null) {
       _protocol.handleInfoMessage(message.info);
     }
   }

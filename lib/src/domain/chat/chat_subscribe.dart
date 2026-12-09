@@ -14,15 +14,17 @@ mixin ChatSubscribeMixin on ChatBase {
     var ctrl = response is CtrlMessage ? response : null;
     var meta = response is MetaMessage ? response : null;
 
-    if (meta != null) {
-      return Future.value(CtrlMessage());
+    // Meta-first / meta-only {sub}: подписка уже живая - помечаем open.
+    if (meta != null && ctrl == null) {
+      isOpen = true;
+      return CtrlMessage(code: 200, topic: name, ts: DateTime.now());
     }
 
     if (ctrl == null) {
-      return Future.value(CtrlMessage());
+      return CtrlMessage(code: 500);
     }
 
-    if (ctrl.code! >= 300) {
+    if ((ctrl.code ?? 500) >= 300) {
       return ctrl;
     }
 

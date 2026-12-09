@@ -151,8 +151,16 @@ class GetPacketData extends PacketData {
   dynamic desc;
   dynamic sub;
   dynamic data;
+  dynamic find;
 
-  GetPacketData({this.topic, this.what, this.desc, this.sub, this.data});
+  GetPacketData({
+    this.topic,
+    this.what,
+    this.desc,
+    this.sub,
+    this.data,
+    this.find,
+  });
 
   @override
   Map<String, dynamic> toMap() {
@@ -162,6 +170,7 @@ class GetPacketData extends PacketData {
       'desc': _wireValue(desc),
       'sub': _wireValue(sub),
       'data': _wireValue(data),
+      'find': _wireValue(find),
     };
   }
 }

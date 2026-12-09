@@ -61,6 +61,13 @@ class ConnectionService {
         },
         onError: (Object error, StackTrace stackTrace) {
           _loggerService.error('Ошибка websocket: $error');
+          final wasConnected = _connected;
+          _connected = false;
+          _channel = null;
+          unawaited(_safeClose(channel));
+          if (!_disconnecting && wasConnected) {
+            onDisconnect.add(null);
+          }
         },
         onDone: () {
           final wasConnected = _connected;
@@ -70,7 +77,7 @@ class ConnectionService {
             onDisconnect.add(null);
           }
         },
-        cancelOnError: false,
+        cancelOnError: true,
       );
     } catch (error, stackTrace) {
       _connected = false;

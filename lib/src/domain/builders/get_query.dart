@@ -49,6 +49,28 @@ class GetDataType {
   }
 }
 
+class GetFindType {
+  String? query;
+  String? topic;
+  int? limit;
+
+  GetFindType({this.query, this.topic, this.limit});
+
+  static GetFindType fromMessage(Map<String, dynamic> msg) {
+    return GetFindType(
+      query: msg['query']?.toString() ?? msg['q']?.toString(),
+      topic: msg['topic']?.toString(),
+      limit: msg['limit'] is int ? msg['limit'] as int : int.tryParse('${msg['limit']}'),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    var map = {'query': query, 'topic': topic, 'limit': limit};
+    map.removeWhere((key, value) => value == null);
+    return map;
+  }
+}
+
 class GetQuery {
   String? topic;
   bool? cred;
@@ -58,6 +80,7 @@ class GetQuery {
   GetOptsType? sub;
   GetDataType? data;
   GetDataType? del;
+  GetFindType? find;
 
   GetQuery({
     this.topic,
@@ -68,6 +91,7 @@ class GetQuery {
     this.tags,
     this.cred,
     this.del,
+    this.find,
   });
 
   static GetQuery fromMessage(Map<String, dynamic> msg) {
@@ -79,6 +103,11 @@ class GetQuery {
       del: msg['del'] != null ? GetDataType.fromMessage(msg['del']) : null,
       desc: msg['desc'] != null ? GetOptsType.fromMessage(msg['desc']) : null,
       sub: msg['sub'] != null ? GetOptsType.fromMessage(msg['sub']) : null,
+      find: msg['find'] != null
+          ? GetFindType.fromMessage(
+              Map<String, dynamic>.from(msg['find'] as Map),
+            )
+          : null,
       tags: msg['tags'],
     );
   }
@@ -92,6 +121,7 @@ class GetQuery {
       'del': del?.toMap(),
       'desc': desc?.toMap(),
       'sub': sub?.toMap(),
+      'find': find?.toMap(),
       'tags': tags,
     };
     map.removeWhere((key, value) => value == null);

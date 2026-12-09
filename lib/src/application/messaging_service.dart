@@ -36,6 +36,7 @@ class MessagingService {
     data.desc = params.desc?.toMap();
     data.what = params.what;
     data.sub = params.sub?.toMap();
+    data.find = params.find?.toMap();
     packet.data = data;
     return _gateway.send(packet);
   }
@@ -126,6 +127,8 @@ class MessagingService {
     }
 
     final packet = _packets.generate(packet_types.Note, topicName);
+    // Сервер редко отвечает {ctrl} на note - Future не трекаем
+    packet.id = null;
     final data = packet.data as NotePacketData;
     data.what = what;
     data.seq = seq;
@@ -135,6 +138,7 @@ class MessagingService {
 
   Future sendChatAction(String topicName) {
     final packet = _packets.generate(packet_types.Note, topicName);
+    packet.id = null;
     final data = packet.data as NotePacketData;
     data.what = 'kp';
     packet.data = data;

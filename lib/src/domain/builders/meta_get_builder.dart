@@ -116,10 +116,20 @@ class MetaGetBuilder {
     return withDel(chat.maxDel + 1, limit);
   }
 
+  /// Полнотекстовый поиск по истории сообщений (`{get what=find}`)
+  MetaGetBuilder withFind({required String query, String? topic, int? limit}) {
+    what['find'] = {
+      'query': query,
+      if (topic != null && topic.isNotEmpty) 'topic': topic,
+      if (limit != null) 'limit': limit,
+    };
+    return this;
+  }
+
   GetQuery build() {
     var whatKeys = [];
     Map<String, dynamic>? params = <String, dynamic>{};
-    for (var key in ['data', 'sub', 'desc', 'tags', 'cred', 'del']) {
+    for (var key in ['data', 'sub', 'desc', 'tags', 'cred', 'del', 'find']) {
       if (what.containsKey(key)) {
         whatKeys.add(key);
         params[key] = what[key];
