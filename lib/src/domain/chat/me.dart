@@ -9,6 +9,7 @@ import 'package:voosu_sdk/src/domain/chat/chat_info.dart';
 import 'package:voosu_sdk/src/domain/chat/contact_update.dart';
 import 'package:voosu_sdk/src/domain/chat/credential.dart';
 import 'package:voosu_sdk/src/domain/chat/dialog.dart';
+import 'package:voosu_sdk/src/domain/chat/set_params.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 import 'package:rxdart/rxdart.dart';
@@ -16,6 +17,7 @@ import 'package:rxdart/rxdart.dart';
 part 'me_contacts.dart';
 part 'me_credentials.dart';
 part 'me_meta.dart';
+part 'me_photo.dart';
 part 'me_presence.dart';
 part 'me_search.dart';
 
@@ -41,6 +43,7 @@ abstract class MeBase extends Chat {
 class Me extends MeBase
     with
         MeMetaMixin,
+        MePhotoMixin,
         MePresenceMixin,
         MeContactsMixin,
         MeCredentialsMixin,

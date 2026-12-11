@@ -10,7 +10,10 @@ mixin MeSearchMixin on MeBase {
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
-      return CtrlMessage(code: 200, params: {'what': 'find', 'count': 0, 'hits': []});
+      return CtrlMessage(
+        code: 200,
+        params: {'what': 'find', 'count': 0, 'hits': []},
+      );
     }
     final response = await getMeta(
       startMetaQuery()

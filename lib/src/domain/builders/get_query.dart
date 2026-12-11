@@ -60,7 +60,9 @@ class GetFindType {
     return GetFindType(
       query: msg['query']?.toString() ?? msg['q']?.toString(),
       topic: msg['topic']?.toString(),
-      limit: msg['limit'] is int ? msg['limit'] as int : int.tryParse('${msg['limit']}'),
+      limit: msg['limit'] is int
+          ? msg['limit'] as int
+          : int.tryParse('${msg['limit']}'),
     );
   }
 

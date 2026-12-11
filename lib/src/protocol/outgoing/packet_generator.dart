@@ -2,6 +2,7 @@ import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
     as packet_types;
 import 'package:voosu_sdk/src/core/config/config_service.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
+import 'package:voosu_sdk/src/protocol/outgoing/up_packet_data.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet.dart';
 
@@ -79,6 +80,10 @@ class PacketGenerator {
 
       case packet_types.Note:
         packetData = NotePacketData(topic: topicName, seq: null, what: null);
+        break;
+
+      case packet_types.Up:
+        packetData = UpPacketData();
         break;
       default:
         throw UnsupportedError('Неподдерживаемый тип пакета: $type');

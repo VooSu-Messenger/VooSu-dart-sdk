@@ -8,6 +8,15 @@ class ServerConfiguration {
   final int? minTagLength;
   final String? ver;
 
+  // Максимальный размер одной части media-файла (байты)
+  final int? maxPartSize;
+
+  // Сколько частей одного файла можно слать параллельно
+  final int? maxParallelParts;
+
+  // Время жизни незавершённой загрузки (staging) в секундах
+  final int? stagingTtlSeconds;
+
   ServerConfiguration({
     this.build,
     this.maxFileUploadSize,
@@ -17,5 +26,8 @@ class ServerConfiguration {
     this.maxTagLength,
     this.minTagLength,
     this.ver,
+    this.maxPartSize,
+    this.maxParallelParts,
+    this.stagingTtlSeconds,
   });
 }

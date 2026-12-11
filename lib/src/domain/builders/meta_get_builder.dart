@@ -121,7 +121,7 @@ class MetaGetBuilder {
     what['find'] = {
       'query': query,
       if (topic != null && topic.isNotEmpty) 'topic': topic,
-      if (limit != null) 'limit': limit,
+      'limit': ?limit,
     };
     return this;
   }

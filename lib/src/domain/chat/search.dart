@@ -55,11 +55,7 @@ class Search extends Chat {
 
   /// Поиск пользователей и discoverable-групп по имени / @username.
   /// [limit]/[offset] - пагинация на сервере (`desc.public.limit|offset`).
-  Future<CtrlMessage> searchUsers(
-    String query, {
-    int? limit,
-    int? offset,
-  }) {
+  Future<CtrlMessage> searchUsers(String query, {int? limit, int? offset}) {
     final public = <String, dynamic>{'fn': query.trim()};
     if (limit != null && limit > 0) {
       public['limit'] = limit;

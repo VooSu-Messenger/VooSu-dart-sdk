@@ -49,6 +49,11 @@ class ConfigService {
       maxTagLength: configuration['maxTagLength'],
       minTagLength: configuration['minTagLength'],
       ver: configuration['ver'],
+      maxPartSize: _asInt(configuration['maxPartSize']),
+      maxParallelParts: _asInt(configuration['maxParallelParts']),
+      stagingTtlSeconds: _asInt(configuration['stagingTtlSeconds']),
     );
   }
+
+  static int? _asInt(dynamic value) => value is num ? value.toInt() : null;
 }

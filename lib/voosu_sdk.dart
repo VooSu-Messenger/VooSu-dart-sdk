@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:rxdart/rxdart.dart';
 
@@ -20,6 +21,10 @@ import 'package:voosu_sdk/src/core/config/config_service.dart';
 import 'package:voosu_sdk/src/transport/connection.dart';
 import 'package:voosu_sdk/src/transport/request_tracker.dart';
 import 'package:voosu_sdk/src/application/protocol_service.dart';
+import 'package:voosu_sdk/src/application/media_service.dart';
+import 'package:voosu_sdk/src/domain/media/message_content.dart';
+import 'package:voosu_sdk/src/domain/media/upload_progress.dart';
+import 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
 import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/domain/chat/search.dart';
 import 'package:voosu_sdk/src/domain/chat/me.dart';
@@ -43,6 +48,10 @@ export 'package:voosu_sdk/src/domain/chat/message.dart';
 export 'package:voosu_sdk/src/domain/chat/search.dart';
 export 'package:voosu_sdk/src/domain/chat/me.dart';
 export 'package:voosu_sdk/src/domain/chat/chat.dart';
+export 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
+export 'package:voosu_sdk/src/domain/media/upload_progress.dart';
+export 'package:voosu_sdk/src/domain/media/message_content.dart';
+export 'package:voosu_sdk/src/domain/media/media_exception.dart';
 
 // Предоставляет простой интерфейс для взаимодействия с сервером VooSU через websocket
 class VooSuSdk {
@@ -55,9 +64,13 @@ class VooSuSdk {
   FutureManager get _futureManager => _scope.futures;
   LoggerService get _loggerService => _scope.logger;
   ConnectionService get _connectionService => _scope.connection;
+  MediaService get _media => _scope.media;
 
   // Подписка `onMessage`, сохраняется, чтобы отписаться позже
   StreamSubscription? _onMessageSubscription;
+
+  // Подписка `onBinary` (media-кадры VUDP), сохраняется, чтобы отписаться позже
+  StreamSubscription? _onBinarySubscription;
 
   // Подписка `onConnected`, сохраняется, чтобы отписаться позже
   StreamSubscription? _onConnectedSubscription;
@@ -97,6 +110,10 @@ class VooSuSdk {
       _onConnectionMessage(input);
     });
 
+    _onBinarySubscription ??= _connectionService.onBinary.listen((data) {
+      _media.handleBinary(data);
+    });
+
     _onConnectedSubscription ??= _connectionService.onOpen.listen((_) {
       // После disconnect таймер гасится stopCheckingExpiredFutures - нужно запустить снова
       _futureManager.startCheckingExpiredFutures();
@@ -116,6 +133,7 @@ class VooSuSdk {
   void _onConnectionDisconnect() {
     _futureManager.stopCheckingExpiredFutures();
     _futureManager.rejectAllFutures(0, 'disconnect');
+    _media.handleDisconnect();
     _cacheManager.forEachChat((topic) => topic.resetSubscription());
     onDisconnect.add(null);
   }
@@ -168,6 +186,7 @@ class VooSuSdk {
   // Сброс локального состояния после logout, чтобы следующий пользователь не увидел чужие диалоги / профиль / результаты поиска
   void clearLocalState() {
     _futureManager.rejectAllFutures(0, 'logout');
+    _media.handleDisconnect();
     final topics = <Chat>[];
     _cacheManager.forEachChat(topics.add);
     for (final topic in topics) {
@@ -303,6 +322,131 @@ class VooSuSdk {
     bool echo = true,
   }) {
     return getChat(chatId).sendMessage(content, echo: echo);
+  }
+
+  // Загрузить файл на сервер (части параллельно, с resume по fingerprint).
+  // Возвращает [UploadedFile.fileId] для ref в typed content или фото профиля
+  Future<UploadedFile> uploadFile(
+    Uint8List bytes, {
+    required String mime,
+    String name = '',
+    String? fingerprint,
+    void Function(UploadProgress)? onProgress,
+  }) {
+    return _media.uploadFile(
+      bytes,
+      mime: mime,
+      name: name,
+      fingerprint: fingerprint,
+      onProgress: onProgress,
+    );
+  }
+
+  // Скачать файл по id целиком
+  Future<Uint8List> downloadFile(
+    String fileId, {
+    void Function(UploadProgress)? onProgress,
+  }) {
+    return _media.downloadFile(fileId, onProgress: onProgress);
+  }
+
+  // Загрузить изображение и отправить его в чат как content.image.
+  // `meta` - дополнительные поля image (width, height, thumb, ...)
+  Future sendPhoto(
+    String chatId,
+    Uint8List bytes, {
+    String mime = 'image/jpeg',
+    String name = '',
+    Map<String, dynamic>? meta,
+    bool echo = true,
+    void Function(UploadProgress)? onProgress,
+  }) async {
+    final file = await uploadFile(
+      bytes,
+      mime: mime,
+      name: name,
+      onProgress: onProgress,
+    );
+    return sendMessage(
+      chatId,
+      MessageContent.imageFrom(file, extra: meta).toWire(),
+      echo: echo,
+    );
+  }
+
+  // Загрузить видео и отправить в чат как content.video
+  Future sendVideo(
+    String chatId,
+    Uint8List bytes, {
+    String mime = 'video/mp4',
+    String name = '',
+    Map<String, dynamic>? meta,
+    bool echo = true,
+    void Function(UploadProgress)? onProgress,
+  }) async {
+    final file = await uploadFile(
+      bytes,
+      mime: mime,
+      name: name,
+      onProgress: onProgress,
+    );
+    return sendMessage(
+      chatId,
+      MessageContent.videoFrom(file, extra: meta).toWire(),
+      echo: echo,
+    );
+  }
+
+  // Загрузить аудио и отправить в чат как content.audio
+  Future sendAudio(
+    String chatId,
+    Uint8List bytes, {
+    String mime = 'audio/mpeg',
+    String name = '',
+    Map<String, dynamic>? meta,
+    bool echo = true,
+    void Function(UploadProgress)? onProgress,
+  }) async {
+    final file = await uploadFile(
+      bytes,
+      mime: mime,
+      name: name,
+      onProgress: onProgress,
+    );
+    return sendMessage(
+      chatId,
+      MessageContent.audioFrom(file, extra: meta).toWire(),
+      echo: echo,
+    );
+  }
+
+  // Загрузить произвольный файл и отправить в чат как content.file
+  Future sendFile(
+    String chatId,
+    Uint8List bytes, {
+    String mime = 'application/octet-stream',
+    String name = '',
+    Map<String, dynamic>? meta,
+    bool echo = true,
+    void Function(UploadProgress)? onProgress,
+  }) async {
+    final file = await uploadFile(
+      bytes,
+      mime: mime,
+      name: name,
+      onProgress: onProgress,
+    );
+    return sendMessage(
+      chatId,
+      MessageContent.fileFrom(file, extra: meta).toWire(),
+      echo: echo,
+    );
+  }
+
+  // Задать фото профиля по id загруженного файла (null - убрать).
+  // Эквивалент getMe().setPhoto
+  Future setPhoto(String? fileId) {
+    return getMe().setPhoto(fileId);
   }
 
   // Запросить метаданные чата

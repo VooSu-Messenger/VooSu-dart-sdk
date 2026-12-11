@@ -1,4 +1,5 @@
 import 'package:voosu_sdk/src/application/auth/auth_service.dart';
+import 'package:voosu_sdk/src/application/media_service.dart';
 import 'package:voosu_sdk/src/application/protocol_service.dart';
 import 'package:voosu_sdk/src/core/chat_context.dart';
 import 'package:voosu_sdk/src/core/config/config_service.dart';
@@ -24,6 +25,7 @@ class ClientScope {
   final ChatContext topics;
   final ProtocolCodec codec;
   final IncomingMessageRouter router;
+  final MediaService media;
 
   ClientScope._({
     required this.config,
@@ -37,6 +39,7 @@ class ClientScope {
     required this.topics,
     required this.codec,
     required this.router,
+    required this.media,
   });
 
   factory ClientScope.create(ConnectionOptions options, bool loggerEnabled) {
@@ -67,6 +70,13 @@ class ClientScope {
     topics.protocol = protocol;
     final codec = const ProtocolCodec();
     final router = IncomingMessageRouter(protocol);
+    final media = MediaService(
+      protocol: protocol,
+      connection: connection,
+      packets: packets,
+      config: config,
+      logger: logger,
+    );
 
     return ClientScope._(
       config: config,
@@ -80,6 +90,7 @@ class ClientScope {
       topics: topics,
       codec: codec,
       router: router,
+      media: media,
     );
   }
 }

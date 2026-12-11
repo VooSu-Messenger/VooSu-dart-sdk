@@ -14,6 +14,7 @@ import 'package:voosu_sdk/src/domain/chat/del_range.dart';
 import 'package:voosu_sdk/src/domain/chat/message.dart';
 import 'package:voosu_sdk/src/domain/chat/set_params.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
+import 'package:voosu_sdk/src/protocol/outgoing/packet.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
 import 'package:voosu_sdk/src/transport/connection.dart';
 import 'package:voosu_sdk/src/transport/request_tracker.dart';
@@ -48,6 +49,13 @@ class ClientService {
   late final AuthOperations _authOps;
   late final SubscriptionService _subscriptions;
   late final MessagingService _messaging;
+
+  // Отправить произвольный пакет (id трекается FutureManager) - используется MediaService
+  Future<dynamic> sendPacket(Packet packet) => _gateway.send(packet);
+
+  // Подписка на ack binary-частей ({ctrl} без id, params.what == 'part')
+  set onPartAck(void Function(CtrlMessage ctrl)? handler) =>
+      _gateway.onPartAck = handler;
 
   void handleCtrlMessage(CtrlMessage? ctrl) => _gateway.handleCtrlMessage(ctrl);
 

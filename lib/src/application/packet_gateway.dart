@@ -24,6 +24,9 @@ class PacketGateway {
   final CacheManager _cache;
   final ProtocolCodec _codec = const ProtocolCodec();
 
+  // Обработчик ack binary-части ({ctrl} params.what == 'part'), задаётся MediaService
+  void Function(CtrlMessage ctrl)? onPartAck;
+
   Future<dynamic> send(Packet pkt) {
     var future = Future<dynamic>.value(null);
 
@@ -55,6 +58,12 @@ class PacketGateway {
   void handleCtrlMessage(CtrlMessage? ctrl) {
     if (ctrl == null) {
       return;
+    }
+
+    // Ack binary-части приходит без id (params.what == 'part') - в FutureManager не идёт
+    final params = ctrl.params;
+    if (params is Map && params['what'] == 'part') {
+      onPartAck?.call(ctrl);
     }
 
     final code = ctrl.code;

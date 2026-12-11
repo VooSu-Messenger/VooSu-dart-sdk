@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
@@ -17,6 +18,9 @@ class ConnectionService {
   final PublishSubject<dynamic> onOpen = PublishSubject<dynamic>();
   final PublishSubject<void> onDisconnect = PublishSubject<void>();
   final PublishSubject<String> onMessage = PublishSubject<String>();
+
+  // Входящие binary-кадры (VUDP и др.)
+  final PublishSubject<Uint8List> onBinary = PublishSubject<Uint8List>();
 
   final LoggerService _loggerService;
 
@@ -57,7 +61,16 @@ class ConnectionService {
       await _subscription?.cancel();
       _subscription = channel.stream.listen(
         (message) {
-          onMessage.add(message.toString());
+          // Binary-кадры (media: VUDP) идут отдельно от JSON-текста
+          if (message is String) {
+            onMessage.add(message);
+          } else if (message is Uint8List) {
+            onBinary.add(message);
+          } else if (message is List<int>) {
+            onBinary.add(Uint8List.fromList(message));
+          } else {
+            onMessage.add(message.toString());
+          }
         },
         onError: (Object error, StackTrace stackTrace) {
           _loggerService.error('Ошибка websocket: $error');
@@ -97,6 +110,16 @@ class ConnectionService {
     }
 
     channel.sink.add(str);
+  }
+
+  // Отправить binary-кадр (VUUP и др.)
+  void sendBinary(List<int> data) {
+    final channel = _channel;
+    if (!isConnected || _connecting || channel == null) {
+      throw Exception('Попытка отправки данных без установленного соединения.');
+    }
+
+    channel.sink.add(data);
   }
 
   Future<void> close() async {
