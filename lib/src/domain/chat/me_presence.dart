@@ -20,12 +20,14 @@ mixin MePresenceMixin on MeBase {
           cont.online = true;
           break;
         case 'off':
-          if (cont.online == true) {
+          // `ls` - время ухода в офлайн с сервера; иначе локальное now
+          final lastSeenAt = pres.ls ?? DateTime.now();
+          if (cont.online == true || pres.ls != null) {
             cont.online = false;
             if (cont.seen != null) {
-              cont.seen?.when = DateTime.now();
+              cont.seen?.when = lastSeenAt;
             } else {
-              cont.seen = Seen(when: DateTime.now());
+              cont.seen = Seen(when: lastSeenAt);
             }
           }
           break;

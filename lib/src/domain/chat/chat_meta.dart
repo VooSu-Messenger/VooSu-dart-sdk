@@ -187,7 +187,7 @@ mixin MetaMixin on ChatBase {
   }
 
   // Частичный {set} (например только `un`) не должен затирать остальные ключи.
-  // `null` / DEL_CHAR в incoming — удаление ключа (сброс photo и т.п.).
+  // `null` / DEL_CHAR в incoming - удаление ключа (сброс photo и т.п.).
   dynamic _mergeJsonMap(dynamic current, dynamic incoming) {
     if (incoming == null) {
       return current;

@@ -74,6 +74,13 @@ class SubscriptionService {
   Chat? getChat(String? topicName) {
     Chat? topic = _cache.get('topic', topicName ?? '');
     if (topic == null && topicName != null) {
+      // Уже есть Chat под другим ключом с этим name (после P2P remap)
+      final aliased = _cache.findTopicByName(topicName);
+      if (aliased != null) {
+        _cache.put('topic', topicName, aliased);
+        return aliased;
+      }
+
       if (topicName == topic_names.TOPIC_ME) {
         topic = Me(_topics);
       } else if (topicName == topic_names.TOPIC_FND) {

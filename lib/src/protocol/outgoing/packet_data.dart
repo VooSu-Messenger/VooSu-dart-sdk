@@ -114,7 +114,6 @@ class LeavePacketData extends PacketData {
 
 class PubPacketData extends PacketData {
   String? topic;
-  bool? noecho;
   dynamic head;
   dynamic content;
   int? seq;
@@ -123,7 +122,6 @@ class PubPacketData extends PacketData {
 
   PubPacketData({
     this.topic,
-    this.noecho,
     this.head,
     this.content,
     this.seq,
@@ -135,7 +133,6 @@ class PubPacketData extends PacketData {
   Map<String, dynamic> toMap() {
     return {
       'topic': topic,
-      'noecho': noecho,
       'head': _wireValue(head),
       'content': _wireValue(content),
       'seq': seq,

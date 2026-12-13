@@ -23,6 +23,7 @@ import 'package:voosu_sdk/src/transport/request_tracker.dart';
 import 'package:voosu_sdk/src/application/protocol_service.dart';
 import 'package:voosu_sdk/src/application/media_service.dart';
 import 'package:voosu_sdk/src/domain/media/message_content.dart';
+import 'package:voosu_sdk/src/domain/media/download_resume.dart';
 import 'package:voosu_sdk/src/domain/media/upload_progress.dart';
 import 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
 import 'package:voosu_sdk/src/core/logger/logger_service.dart';
@@ -33,6 +34,7 @@ export 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
 export 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
 export 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
 export 'package:voosu_sdk/src/domain/chat/dialog.dart';
+export 'package:voosu_sdk/src/domain/chat/dialog_prefs.dart';
 export 'package:voosu_sdk/src/domain/chat/chat_info.dart';
 export 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 export 'package:voosu_sdk/src/domain/chat/message_status.dart' hide NONE, READ;
@@ -50,6 +52,7 @@ export 'package:voosu_sdk/src/domain/chat/me.dart';
 export 'package:voosu_sdk/src/domain/chat/chat.dart';
 export 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
 export 'package:voosu_sdk/src/domain/media/upload_progress.dart';
+export 'package:voosu_sdk/src/domain/media/download_resume.dart';
 export 'package:voosu_sdk/src/domain/media/message_content.dart';
 export 'package:voosu_sdk/src/domain/media/media_exception.dart';
 export 'package:voosu_sdk/src/core/utils/public_fields.dart';
@@ -312,6 +315,17 @@ class VooSuSdk {
     return ctrl;
   }
 
+  // Смена email (нужна авторизованная сессия): `{login} scheme=changeemail`.
+  // Шаг 1 - отправить код на НОВЫЙ адрес (secret=base64(new@mail)).
+  Future<CtrlMessage> changeEmailRequest(String newEmail) {
+    return _protocol.changeEmailRequest(newEmail);
+  }
+
+  // Шаг 2 - подтвердить код (secret=base64(new@mail:code)); при 200 `params.email`.
+  Future<CtrlMessage> changeEmailConfirm(String newEmail, String code) {
+    return _protocol.changeEmailConfirm(newEmail, code);
+  }
+
   String _normalizeEmail(String email) {
     final normalized = email.trim().toLowerCase();
     if (normalized.isEmpty ||
@@ -333,13 +347,15 @@ class VooSuSdk {
     return _protocol.close(chatId, unsubscribe);
   }
 
-  // Отправить сообщение в чат (create + {pub})
+  // Отправить сообщение в чат (create + {pub}).
+  // Сервер всегда шлёт {data} echo.
+  // `head` - служебные поля ({pub}.head -> {data}.head), напр. reply/edit.
   Future<dynamic> sendMessage(
     String chatId,
     dynamic content, {
-    bool echo = true,
+    Map<String, dynamic>? head,
   }) {
-    return getChat(chatId).sendMessage(content, echo: echo);
+    return getChat(chatId).sendMessage(content, head: head);
   }
 
   // Загрузить файл на сервер (части параллельно, с resume по fingerprint).
@@ -360,12 +376,20 @@ class VooSuSdk {
     );
   }
 
-  // Скачать файл по id целиком
+  // Скачать файл по id целиком.
+  // [resume] - уже полученные части с прошлой попытки; [onPart] - чекпоинт после каждой части
   Future<Uint8List> downloadFile(
     String fileId, {
     void Function(UploadProgress)? onProgress,
+    DownloadResume? resume,
+    void Function(DownloadCheckpoint)? onPart,
   }) {
-    return _media.downloadFile(fileId, onProgress: onProgress);
+    return _media.downloadFile(
+      fileId,
+      onProgress: onProgress,
+      resume: resume,
+      onPart: onPart,
+    );
   }
 
   // Загрузить изображение и отправить его в чат как content.image.
@@ -376,7 +400,6 @@ class VooSuSdk {
     String mime = 'image/jpeg',
     String name = '',
     Map<String, dynamic>? meta,
-    bool echo = true,
     void Function(UploadProgress)? onProgress,
   }) async {
     final file = await uploadFile(
@@ -388,7 +411,6 @@ class VooSuSdk {
     return sendMessage(
       chatId,
       MessageContent.imageFrom(file, extra: meta).toWire(),
-      echo: echo,
     );
   }
 
@@ -399,7 +421,6 @@ class VooSuSdk {
     String mime = 'video/mp4',
     String name = '',
     Map<String, dynamic>? meta,
-    bool echo = true,
     void Function(UploadProgress)? onProgress,
   }) async {
     final file = await uploadFile(
@@ -411,7 +432,6 @@ class VooSuSdk {
     return sendMessage(
       chatId,
       MessageContent.videoFrom(file, extra: meta).toWire(),
-      echo: echo,
     );
   }
 
@@ -422,7 +442,6 @@ class VooSuSdk {
     String mime = 'audio/mpeg',
     String name = '',
     Map<String, dynamic>? meta,
-    bool echo = true,
     void Function(UploadProgress)? onProgress,
   }) async {
     final file = await uploadFile(
@@ -434,7 +453,6 @@ class VooSuSdk {
     return sendMessage(
       chatId,
       MessageContent.audioFrom(file, extra: meta).toWire(),
-      echo: echo,
     );
   }
 
@@ -445,7 +463,6 @@ class VooSuSdk {
     String mime = 'application/octet-stream',
     String name = '',
     Map<String, dynamic>? meta,
-    bool echo = true,
     void Function(UploadProgress)? onProgress,
   }) async {
     final file = await uploadFile(
@@ -457,7 +474,6 @@ class VooSuSdk {
     return sendMessage(
       chatId,
       MessageContent.fileFrom(file, extra: meta).toWire(),
-      echo: echo,
     );
   }
 

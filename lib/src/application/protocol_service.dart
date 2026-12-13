@@ -93,6 +93,12 @@ class ClientService {
     Map<String, dynamic>? cred,
   ) => _authOps.login(scheme, secret, cred);
 
+  Future<CtrlMessage> changeEmailRequest(String newEmail) =>
+      _authOps.changeEmailRequest(newEmail);
+
+  Future<CtrlMessage> changeEmailConfirm(String newEmail, String code) =>
+      _authOps.changeEmailConfirm(newEmail, code);
+
   bool isMe(String userId) => _authOps.isMe(userId);
 
   Future open(String? topicName, GetQuery getParams, SetParams? setParams) =>
@@ -110,8 +116,11 @@ class ClientService {
   Chat createPrivateChat(String peerUserId) =>
       _subscriptions.createPrivateChat(peerUserId);
 
-  Message draftMessage(String topicName, dynamic data, bool? echo) =>
-      _messaging.draftMessage(topicName, data, echo);
+  Message draftMessage(
+    String topicName,
+    dynamic data, {
+    Map<String, dynamic>? head,
+  }) => _messaging.draftMessage(topicName, data, head: head);
 
   Future sendDraft(Message message) => _messaging.sendDraft(message);
 

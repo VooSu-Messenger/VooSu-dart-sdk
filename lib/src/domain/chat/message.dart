@@ -5,12 +5,10 @@ import 'package:voosu_sdk/src/domain/chat/message_status.dart'
 import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
     as packet_types;
 import 'package:voosu_sdk/src/protocol/outgoing/packet_generator.dart';
-import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet.dart';
 
 class Message {
-  bool echo;
   int? _status;
   DateTime? ts;
   String? from;
@@ -19,11 +17,14 @@ class Message {
   String? topicName;
   bool? noForwarding;
 
+  // Служебные поля сообщения (reply/edit и т.п.), уходят как {pub}.head и возвращаются в {data}.head; null/пустой - поле не отправляется
+  Map<String, dynamic>? head;
+
   final PacketGenerator _packetGenerator;
 
   PublishSubject<int> onStatusChange = PublishSubject<int>();
 
-  Message(this.topicName, this.content, this.echo, this._packetGenerator) {
+  Message(this.topicName, this.content, this._packetGenerator, {this.head}) {
     _status = message_status.NONE;
   }
 
@@ -31,22 +32,9 @@ class Message {
     var packet = _packetGenerator.generate(packet_types.Pub, topicName);
     var data = packet.data as PubPacketData;
     data.content = content;
-    data.noecho = !echo;
+    data.head = (head == null || head!.isEmpty) ? null : head;
     packet.data = data;
     return packet;
-  }
-
-  DataMessage asDataMessage(String from, int seq) {
-    return DataMessage(
-      content: content,
-      from: from,
-      noForwarding: false,
-      head: {},
-      hi: null,
-      topic: topicName,
-      seq: seq,
-      ts: ts,
-    );
   }
 
   void setStatus(int status) {

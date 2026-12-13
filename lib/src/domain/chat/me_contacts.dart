@@ -95,8 +95,6 @@ mixin MeContactsMixin on MeBase {
 
   bool? isDialogArchived(String topicName) {
     var cont = _contacts[topicName];
-    return cont != null
-        ? ((cont.private && cont.private.arch) ? true : false)
-        : null;
+    return cont?.isArchived;
   }
 }

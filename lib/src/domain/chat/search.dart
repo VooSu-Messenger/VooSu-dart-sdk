@@ -35,7 +35,10 @@ class Search extends Chat {
 
   // Публикация в Search не поддерживается
   @override
-  Future<CtrlMessage?> sendMessage(dynamic content, {bool echo = true}) {
+  Future<CtrlMessage?> sendMessage(
+    dynamic content, {
+    Map<String, dynamic>? head,
+  }) {
     return Future.error(Exception("Публикация в 'fnd' не поддерживается"));
   }
 

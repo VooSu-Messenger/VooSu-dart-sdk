@@ -35,7 +35,10 @@ abstract class MeBase extends Chat {
   MeBase(ChatContext ctx) : super(topic_names.TOPIC_ME, ctx);
 
   @override
-  Future<CtrlMessage?> sendMessage(dynamic content, {bool echo = true}) {
+  Future<CtrlMessage?> sendMessage(
+    dynamic content, {
+    Map<String, dynamic>? head,
+  }) {
     return Future.error(Exception("Публикация в 'me' не поддерживается"));
   }
 }

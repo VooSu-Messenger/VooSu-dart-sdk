@@ -6,6 +6,7 @@ import 'package:voosu_sdk/src/application/protocol_service.dart';
 import 'package:voosu_sdk/src/core/config/config_service.dart';
 import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/core/utils/protocol_response.dart';
+import 'package:voosu_sdk/src/domain/media/download_resume.dart';
 import 'package:voosu_sdk/src/domain/media/media_exception.dart';
 import 'package:voosu_sdk/src/domain/media/upload_progress.dart';
 import 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
@@ -344,16 +345,33 @@ class MediaService {
   // Download
   // ---------------------------------------------------------------------------
 
-  // Скачать файл целиком: часть за частью {up get} + VUDP
+  // Скачать файл целиком: часть за частью {up get} + VUDP.
+  // [resume] - уже полученное начало файла: части до resume.nextPart не запрашиваются.
+  // Если сервер вернул другой partSize, resume игнорируется и файл качается с нуля.
+  // [onPart] - после каждой принятой части (для .part-файла в приложении).
   Future<Uint8List> downloadFile(
     String fileId, {
     void Function(UploadProgress)? onProgress,
+    DownloadResume? resume,
+    void Function(DownloadCheckpoint)? onPart,
   }) async {
     if (fileId.isEmpty) {
       throw ArgumentError('пустой fileId');
     }
 
-    final first = await _getPart(fileId, 0, null);
+    final canResume = resume != null && resume.isValid;
+    var startPart = canResume ? resume.nextPart : 0;
+    var first = await _getPart(
+      fileId,
+      startPart,
+      canResume ? resume.partSize : null,
+    );
+    if (canResume && first.partSize != resume.partSize) {
+      // Сервер выбрал другой размер части - хвост от старого размера не подходит
+      startPart = 0;
+      first = await _getPart(fileId, 0, null);
+    }
+
     final size = first.size;
     final partSize = first.partSize;
     final partCount = first.partCount;
@@ -363,10 +381,23 @@ class MediaService {
 
     final out = BytesBuilder(copy: false);
     var received = 0;
+    if (startPart > 0) {
+      out.add(resume!.bytes);
+      received = resume.bytes.length;
+    }
 
     void accept(int index, Uint8List payload) {
       out.add(payload);
       received += payload.length;
+      onPart?.call(
+        DownloadCheckpoint(
+          partIndex: index,
+          partSize: partSize,
+          partCount: partCount,
+          size: size,
+          payload: payload,
+        ),
+      );
       onProgress?.call(
         UploadProgress(
           bytesSent: received,
@@ -377,8 +408,8 @@ class MediaService {
       );
     }
 
-    accept(0, first.payload);
-    for (var i = 1; i < partCount; i++) {
+    accept(startPart, first.payload);
+    for (var i = startPart + 1; i < partCount; i++) {
       final part = await _getPart(fileId, i, partSize);
       accept(i, part.payload);
     }

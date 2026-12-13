@@ -9,6 +9,7 @@ import 'package:voosu_sdk/src/domain/chat/message_status.dart'
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 import 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
 import 'package:voosu_sdk/src/domain/chat/dialog.dart';
+import 'package:voosu_sdk/src/domain/chat/dialog_prefs.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_info.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_store.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
@@ -132,7 +133,7 @@ abstract class ChatBase {
   }
 
   bool isArchived() {
-    return private != null && private['arch'] ? true : false;
+    return DialogPrefs.fromPrivate(private).archived;
   }
 
   bool isChannel() {

@@ -39,7 +39,6 @@ class PacketGenerator {
       case packet_types.Pub:
         packetData = PubPacketData(
           topic: topicName,
-          noecho: false,
           content: null,
           head: null,
           from: null,

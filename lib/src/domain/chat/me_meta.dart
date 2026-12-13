@@ -92,7 +92,15 @@ mixin MeMetaMixin on MeBase {
           cached.mode = sub.mode ?? cached.mode;
           cached.noForwarding = sub.noForwarding ?? cached.noForwarding;
           cached.online = sub.online ?? cached.online;
-          cached.private = sub.private ?? cached.private;
+          // private (muted/pinned/arch): частичный patch не должен затирать остальные ключи
+          if (sub.private is Map && cached.private is Map) {
+            cached.private = <String, dynamic>{
+              ...Map<String, dynamic>.from(cached.private as Map),
+              ...Map<String, dynamic>.from(sub.private as Map),
+            };
+          } else {
+            cached.private = sub.private ?? cached.private;
+          }
           cached.public = mergePublicFields(cached.public, sub.public);
           cached.read = sub.read ?? cached.read;
           cached.recv = sub.recv ?? cached.recv;

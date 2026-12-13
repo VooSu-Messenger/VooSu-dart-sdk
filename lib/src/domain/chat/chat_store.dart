@@ -30,6 +30,18 @@ class CacheManager {
     }
   }
 
+  /// Найти Chat по каноническому name
+  Chat? findTopicByName(String topicName) {
+    Chat? found;
+    forEachChat((topic) {
+      if (found != null) return;
+      if (topic.name == topicName) {
+        found = topic;
+      }
+    });
+    return found;
+  }
+
   // Обёртка над функцией `get`, которая получает пользователя из кэша по userId
   Dialog? getUser(String userId) {
     return get('user', userId);

@@ -109,7 +109,12 @@ class MetaMessage {
       ts: Tools.parseDateTime(msg['ts']),
       desc: msg['desc'] != null ? ChatInfo.fromMessage(msg['desc']) : null,
       sub: sub != null
-          ? sub.map((sub) => Dialog.fromMessage(sub)).toList()
+          ? sub
+                .whereType<Map>()
+                .map(
+                  (item) => Dialog.fromMessage(Map<String, dynamic>.from(item)),
+                )
+                .toList()
           : [],
       tags: msg['tags']?.cast<String>(),
       cred: msg['cred'] != null && msg['cred'].length > 0
@@ -163,7 +168,9 @@ class DataMessage {
     return DataMessage(
       topic: msg['topic']?.toString(),
       from: msg['from']?.toString(),
-      head: msg['head'],
+      head: msg['head'] is Map
+          ? Map<String, dynamic>.from(msg['head'] as Map)
+          : null,
       ts: Tools.parseDateTime(msg['ts']),
       seq: msg['seq'],
       content: msg['content'],
@@ -208,6 +215,9 @@ class PresMessage {
 
   final DateTime? ts;
 
+  // Last seen: при `what == "off"` может содержать время ухода в офлайн
+  final DateTime? ls;
+
   PresMessage({
     this.topic,
     this.src,
@@ -221,6 +231,7 @@ class PresMessage {
     this.acs,
     this.dacs,
     this.ts,
+    this.ls,
   });
 
   static PresMessage fromMessage(Map<String, dynamic> msg) {
@@ -241,6 +252,7 @@ class PresMessage {
       acs: msg['acs'] != null ? AccessMode(msg['acs']) : null,
       dacs: msg['dacs'] != null ? AccessMode(msg['dacs']) : null,
       ts: Tools.parseDateTime(msg['ts']),
+      ls: Tools.parseDateTime(msg['ls']),
     );
   }
 }
@@ -258,7 +270,10 @@ class InfoMessage {
   // ID сообщения, которое клиент подтвердил, гарантируется 0 < read <= recv <= {ctrl.params.seq}; присутствует для rcpt и read
   final int? seq;
 
-  InfoMessage({this.topic, this.from, this.what, this.seq});
+  // Временная метка события (для read/recv fan-out и kp), необязательно
+  final DateTime? ts;
+
+  InfoMessage({this.topic, this.from, this.what, this.seq, this.ts});
 
   static InfoMessage fromMessage(Map<String, dynamic> msg) {
     return InfoMessage(
@@ -266,6 +281,7 @@ class InfoMessage {
       from: msg['from'],
       what: msg['what'],
       seq: msg['seq'],
+      ts: Tools.parseDateTime(msg['ts']),
     );
   }
 }

@@ -20,8 +20,12 @@ class MessagingService {
   final ConfigService _config;
   final CacheManager _cache;
 
-  Message draftMessage(String topicName, dynamic data, bool? echo) {
-    return Message(topicName, data, echo ?? true, _packets);
+  Message draftMessage(
+    String topicName,
+    dynamic data, {
+    Map<String, dynamic>? head,
+  }) {
+    return Message(topicName, data, _packets, head: head);
   }
 
   Future sendDraft(Message message) {

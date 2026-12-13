@@ -115,17 +115,26 @@ mixin MessagingMixin on ChatBase {
     return setMeta(SetParams(desc: ChatInfo(public: {'photo': photo})));
   }
 
-  Future archive(bool archive) {
-    if (private && private.arch == archive) {
-      return Future.error(Exception('Нельзя публиковать в неактивном чате'));
+  /// Личные настройки диалога: {set} desc.private {muted, pinned, arch}.
+  /// Передаются только непустые поля; сервер сохраняет их per-user и возвращает в me sub.private.
+  Future<CtrlMessage> setPrefs({bool? muted, bool? pinned, bool? archived}) {
+    final patch = DialogPrefs.toPrivatePatch(
+      muted: muted,
+      pinned: pinned,
+      archived: archived,
+    );
+    if (patch.isEmpty) {
+      return Future.error(ArgumentError('нет полей для prefs'));
     }
 
-    return setMeta(
-      SetParams(
-        desc: ChatInfo(private: {'archive': archive ? true : DEL_CHAR}),
-      ),
-    );
+    return setMeta(SetParams(desc: ChatInfo(private: patch)));
   }
+
+  Future<CtrlMessage> setMuted(bool muted) => setPrefs(muted: muted);
+
+  Future<CtrlMessage> setPinned(bool pinned) => setPrefs(pinned: pinned);
+
+  Future archive(bool archive) => setPrefs(archived: archive);
 
   Future<CtrlMessage> deleteMessages(List<DelRange> ranges, bool hard) async {
     if (!isOpen) {

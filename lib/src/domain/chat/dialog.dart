@@ -1,4 +1,6 @@
+import 'package:voosu_sdk/src/core/utils/tools.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_info.dart';
+import 'package:voosu_sdk/src/domain/chat/dialog_prefs.dart';
 import 'package:voosu_sdk/src/domain/access/access_mode.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 
@@ -98,6 +100,30 @@ class Dialog {
     this.lastMessage,
   });
 
+  /// Личные настройки диалога из private (muted / pinned / arch|archived)
+  DialogPrefs get prefs => DialogPrefs.fromPrivate(private);
+
+  bool get isMuted => prefs.muted;
+
+  bool get isPinned => prefs.pinned;
+
+  bool get isArchived => prefs.archived;
+
+  /// Когда пользователь/собеседник был в сети: seen.when, иначе public.ls (P2P-диалог) или public.seen (профиль пользователя)
+  DateTime? get lastSeen {
+    final fromSeen = seen?.when;
+    if (fromSeen != null) {
+      return fromSeen;
+    }
+
+    final pub = public;
+    if (pub is Map) {
+      return Tools.parseDateTime(pub['ls']) ?? Tools.parseDateTime(pub['seen']);
+    }
+
+    return null;
+  }
+
   String? get lastMessagePreview {
     final content = lastMessage?.content;
     if (content is Map && content['text'] != null) {
@@ -145,22 +171,48 @@ class Dialog {
       top = DataMessage.fromMessage(map);
     }
 
+    Map<String, dynamic>? asMap(dynamic value) {
+      if (value is Map<String, dynamic>) {
+        return value;
+      }
+
+      if (value is Map) {
+        return Map<String, dynamic>.from(value);
+      }
+
+      return null;
+    }
+
+    DateTime? asTime(dynamic value) {
+      if (value is DateTime) {
+        return value;
+      }
+
+      if (value is String && value.isNotEmpty) {
+        return DateTime.tryParse(value);
+      }
+
+      return null;
+    }
+
     return Dialog(
       user: msg['user']?.toString(),
-      updated: msg['updated'] != null ? DateTime.parse(msg['updated']) : null,
-      touched: msg['touched'] != null ? DateTime.parse(msg['touched']) : null,
-      deleted: msg['deleted'] != null ? DateTime.parse(msg['deleted']) : null,
-      created: msg['created'] != null ? DateTime.parse(msg['created']) : null,
+      updated: asTime(msg['updated']),
+      touched: asTime(msg['touched']),
+      deleted: asTime(msg['deleted']),
+      created: asTime(msg['created']),
       acs: msg['acs'] != null ? AccessMode(msg['acs']) : null,
       read: msg['read'],
       recv: msg['recv'],
       clear: msg['clear'],
-      public: msg['public'],
-      private: msg['private'],
+      public: asMap(msg['public']) ?? msg['public'],
+      private: asMap(msg['private']) ?? msg['private'],
       online: msg['online'],
       topic: msg['topic']?.toString(),
       seq: msg['seq'],
-      seen: msg['seen'] != null ? Seen.fromMessages(msg['seen']) : null,
+      seen: msg['seen'] is Map
+          ? Seen.fromMessages(Map<String, dynamic>.from(msg['seen'] as Map))
+          : null,
       noForwarding: msg['noForwarding'] ?? false,
       mode: msg['mode'],
       lastMessage: top,

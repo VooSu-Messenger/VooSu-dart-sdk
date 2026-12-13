@@ -40,14 +40,14 @@ mixin ChatSubscribeMixin on ChatBase {
       created = ctrl.ts!;
       updated = ctrl.ts!;
 
-      // После P2P/new сервер может сменить topic - перекидываем кэш
+      // После P2P/new сервер может сменить topic - канонический ключ + alias на старый id
       if (oldName != null &&
           name != null &&
           oldName != name &&
           oldName != topic_names.TOPIC_ME &&
           oldName != topic_names.TOPIC_FND) {
-        _cacheManager.delete('topic', oldName);
         _cacheManager.put('topic', name!, this);
+        _cacheManager.put('topic', oldName, this);
       }
 
       if (name != topic_names.TOPIC_ME && name != topic_names.TOPIC_FND) {
@@ -74,12 +74,15 @@ mixin ChatSubscribeMixin on ChatBase {
     return ctrl;
   }
 
-  Future<CtrlMessage?> sendMessage(dynamic content, {bool echo = true}) async {
+  Future<CtrlMessage?> sendMessage(
+    dynamic content, {
+    Map<String, dynamic>? head,
+  }) async {
     if (!isOpen) {
       return Future.error(Exception('Нельзя публиковать в неактивном чате'));
     }
 
-    final message = _protocol.draftMessage(name ?? '', content, echo);
+    final message = _protocol.draftMessage(name ?? '', content, head: head);
     message.setStatus(message_status.SENDING);
 
     try {
@@ -93,11 +96,9 @@ mixin ChatSubscribeMixin on ChatBase {
 
       if (ctrl != null) {
         message.ts = ctrl.ts;
-        var seq = ctrl.params['seq'];
-        if (seq != null) {
+        if (ctrl.params['seq'] != null) {
           message.setStatus(message_status.SENT);
         }
-        routeData(message.asDataMessage(_authService.userId ?? '', seq));
       }
       return ctrl;
     } catch (e) {
