@@ -113,11 +113,6 @@ class Tools {
         prefix == topic_names.TOPIC_NEW_CHAN;
   }
 
-  // Создать URL с авторизацией
-  static String makeAuthorizedURL(ConnectionOptions config, String token) {
-    return '${makeBaseURL(config)}&auth=token&secret=$token';
-  }
-
   // Обрезать пробелы, убрать пустые и дублирующиеся элементы
   // Если результат - пустой массив, добавить один элемент "\u2421" (символ Unicode Del)
   static List<String> normalizeArray(List<String> arr) {

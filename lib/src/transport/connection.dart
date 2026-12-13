@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:rxdart/rxdart.dart';
 import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
 import 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:web_socket_channel/status.dart' as status;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -34,10 +34,10 @@ class ConnectionService {
 
   bool get isConnected => _connected && _channel != null;
 
-  Future<void> connect({String? authToken}) async {
-    final url = authToken != null && authToken.isNotEmpty
-        ? Tools.makeAuthorizedURL(_options, authToken)
-        : Tools.makeBaseURL(_options);
+  // Анонимный WS.
+  // Сессия устанавливается только через `{login}`
+  Future<void> connect() async {
+    final url = Tools.makeBaseURL(_options);
     _loggerService.log('Подключение к $url');
     if (isConnected) {
       _loggerService.warn('Переподключение...');

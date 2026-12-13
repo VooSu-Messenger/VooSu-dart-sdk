@@ -30,7 +30,7 @@ class ClientService {
     required CacheManager cache,
     required AuthService auth,
     required ChatContext topics,
-  }) {
+  }) : _auth = auth {
     _gateway = PacketGateway(
       connection: connection,
       futures: futures,
@@ -44,11 +44,15 @@ class ClientService {
     _messaging = MessagingService(_gateway, packets, config, cache);
   }
 
+  final AuthService _auth;
   late final PacketGateway _gateway;
   late final SessionService _session;
   late final AuthOperations _authOps;
   late final SubscriptionService _subscriptions;
   late final MessagingService _messaging;
+
+  /// Сессия была активна, сервер вернул 401 - одна точка на весь клиент
+  void Function()? onUnauthorized;
 
   // Отправить произвольный пакет (id трекается FutureManager) - используется MediaService
   Future<dynamic> sendPacket(Packet packet) => _gateway.send(packet);
@@ -57,7 +61,20 @@ class ClientService {
   set onPartAck(void Function(CtrlMessage ctrl)? handler) =>
       _gateway.onPartAck = handler;
 
-  void handleCtrlMessage(CtrlMessage? ctrl) => _gateway.handleCtrlMessage(ctrl);
+  void handleCtrlMessage(CtrlMessage? ctrl) {
+    _gateway.handleCtrlMessage(ctrl);
+    if (ctrl == null || ctrl.code != 401) {
+      return;
+    }
+    
+    // 401 на {login} до первой успешной авторизации - обычный ответ caller'у.
+    // 401 при уже активной сессии - сессия мертва.
+    if (!_auth.isAuthorized) {
+      return;
+    }
+    _auth.clear();
+    onUnauthorized?.call();
+  }
 
   void handleMetaMessage(MetaMessage? meta) => _gateway.handleMetaMessage(meta);
 

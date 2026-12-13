@@ -85,6 +85,9 @@ class VooSuSdk {
   // Событие `onDisconnect` сработает при закрытии соединения
   PublishSubject<void> onDisconnect = PublishSubject<void>();
 
+  // Сессия истекла: сервер вернул 401 при активной авторизации
+  PublishSubject<void> onUnauthorized = PublishSubject<void>();
+
   // Событие `onNetworkProbe` сработает при получении пакета сетевого зонда
   PublishSubject<void> onNetworkProbe = PublishSubject<void>();
 
@@ -107,6 +110,12 @@ class VooSuSdk {
 
   // Подписаться на нужные события, например соединение
   void _doSubscriptions() {
+    _protocol.onUnauthorized ??= () {
+      if (!onUnauthorized.isClosed) {
+        onUnauthorized.add(null);
+      }
+    };
+
     _onMessageSubscription ??= _connectionService.onMessage.listen((input) {
       _onConnectionMessage(input);
     });
@@ -167,16 +176,24 @@ class VooSuSdk {
     return _configService.appVersion;
   }
 
-  // Открыть соединение и отправить пакет hello на сервер
-  Future connect({bool useStoredToken = false, String? authToken}) async {
+  // Открыть анонимный WS и отправить {hi}.
+  // Сессия - через [authenticateWithToken] / login.
+  Future connect() async {
     _doSubscriptions();
-    final token =
-        authToken ?? (useStoredToken ? _authService.authToken?.token : null);
-    await _connectionService.connect(authToken: token);
+    await _connectionService.connect();
     return hello().timeout(
       const Duration(seconds: 8),
       onTimeout: () => throw TimeoutException('hello timeout'),
     );
+  }
+
+  // `{login} scheme=token`. 
+  // 401 до первой авторизации - просто ctrl; после - [onUnauthorized].
+  Future<CtrlMessage> authenticateWithToken(
+    String token, [
+    Map<String, dynamic>? cred,
+  ]) {
+    return checkAuthenticationToken(token, cred);
   }
 
   // Закрыть текущее соединение
