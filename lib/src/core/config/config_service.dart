@@ -9,12 +9,12 @@ class ConfigService {
   String? deviceToken;
   bool? loggerEnabled;
   String appVersion = '';
+  int appBuild = 0;
   String appName = '';
 
   ConfigService(this.loggerEnabled) {
     _appSettings = AppSettings(0xFFFFFFF, 503, 1000, 5000);
     deviceToken = null;
-    appVersion = '1.0.0';
     humanLanguage = 'en-US';
   }
 
@@ -41,19 +41,15 @@ class ConfigService {
 
   void setServerConfiguration(Map<String, dynamic> configuration) {
     _serverConfiguration = ServerConfiguration(
-      build: configuration['build'],
-      maxFileUploadSize: configuration['maxFileUploadSize'],
-      maxMessageSize: configuration['maxMessageSize'],
-      maxSubscriberCount: configuration['maxSubscriberCount'],
-      maxTagCount: configuration['maxTagCount'],
-      maxTagLength: configuration['maxTagLength'],
-      minTagLength: configuration['minTagLength'],
-      ver: configuration['ver'],
-      maxPartSize: _asInt(configuration['maxPartSize']),
-      maxParallelParts: _asInt(configuration['maxParallelParts']),
-      stagingTtlSeconds: _asInt(configuration['stagingTtlSeconds']),
+      ver: configuration['ver'] as int,
+      maxFileUploadSize: configuration['maxFileUploadSize'] as int?,
+      maxMessageSize: configuration['maxMessageSize'] as int?,
+      maxSubscriberCount: configuration['maxSubscriberCount'] as int?,
+      minBuild: configuration['minBuild'] as int,
+      latestBuild: configuration['latestBuild'] as int,
+      maxPartSize: configuration['maxPartSize'] as int?,
+      maxParallelParts: configuration['maxParallelParts'] as int?,
+      stagingTtlSeconds: configuration['stagingTtlSeconds'] as int?,
     );
   }
-
-  static int? _asInt(dynamic value) => value is num ? value.toInt() : null;
 }

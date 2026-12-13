@@ -1,6 +1,7 @@
 import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
     as packet_types;
 import 'package:voosu_sdk/src/core/config/config_service.dart';
+import 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/up_packet_data.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
@@ -16,7 +17,8 @@ class PacketGenerator {
     switch (type) {
       case packet_types.Hi:
         packetData = HiPacketData(
-          ver: _configService.appVersion,
+          ver: protocolVer,
+          build: _configService.appBuild,
           ua: _configService.userAgent,
           dev: _configService.deviceToken,
           lang: _configService.humanLanguage,

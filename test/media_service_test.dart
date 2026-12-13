@@ -70,7 +70,9 @@ class _FakeServer {
       final msg = jsonDecode(data) as Map<String, dynamic>;
       if (msg['hi'] != null) {
         _ctrl(ws, msg['hi']['id'], 200, {
-          'ver': '0',
+          'ver': 1,
+          'minBuild': 1,
+          'latestBuild': 1,
           'maxPartSize': maxPartSize,
           'maxParallelParts': maxParallelParts,
           'stagingTtlSeconds': 600,
@@ -205,7 +207,13 @@ void main() {
   setUp(() async {
     server = _FakeServer();
     await server.start();
-    sdk = VooSuSdk('test', ConnectionOptions(server.host, 'key'), false);
+    sdk = VooSuSdk(
+      'test',
+      ConnectionOptions(server.host, 'key'),
+      false,
+      appVersion: '1.0.0',
+      appBuild: 1,
+    );
     await sdk.connect();
   });
 

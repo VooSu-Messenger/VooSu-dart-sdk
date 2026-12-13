@@ -8,6 +8,7 @@ import 'package:voosu_sdk/src/core/client_scope.dart';
 import 'package:voosu_sdk/src/protocol/protocol_codec.dart';
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 import 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
+import 'package:voosu_sdk/src/domain/client_update.dart';
 import 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/application/auth/auth_token.dart';
@@ -31,6 +32,7 @@ import 'package:voosu_sdk/src/domain/chat/search.dart';
 import 'package:voosu_sdk/src/domain/chat/me.dart';
 import 'package:voosu_sdk/src/domain/chat/chat.dart';
 export 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
+export 'package:voosu_sdk/src/domain/client_update.dart';
 export 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
 export 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
 export 'package:voosu_sdk/src/domain/chat/dialog.dart';
@@ -105,9 +107,17 @@ class VooSuSdk {
   // `appName` - имя клиента
   // `options` - конфигурация соединения и api-ключ
   // `loggerEnabled` передайте `true`, если хотите включить логгер
-  VooSuSdk(String appName, ConnectionOptions options, bool loggerEnabled) {
+  VooSuSdk(
+    String appName,
+    ConnectionOptions options,
+    bool loggerEnabled, {
+    required String appVersion,
+    required int appBuild,
+  }) {
     _scope = ClientScope.create(options, loggerEnabled);
     _configService.appName = appName;
+    _configService.appVersion = appVersion;
+    _configService.appBuild = appBuild;
     _doSubscriptions();
   }
 
@@ -268,8 +278,7 @@ class VooSuSdk {
     if (ctrl.params != null) {
       _configService.setServerConfiguration(ctrl.params);
     }
-
-    return ctrl;
+    return _rejectIfOutdated(ctrl);
   }
 
   // Протокольный {login}. Предпочитайте checkAuthenticationCode / checkAuthenticationToken
@@ -277,8 +286,8 @@ class VooSuSdk {
     String scheme,
     String secret,
     Map<String, dynamic>? cred,
-  ) {
-    return _protocol.login(scheme, secret, cred);
+  ) async {
+    return _rejectIfOutdated(await _protocol.login(scheme, secret, cred));
   }
 
   // Token-аутентификация ({login} scheme=token)
@@ -317,13 +326,15 @@ class VooSuSdk {
 
   // Смена email (нужна авторизованная сессия): `{login} scheme=changeemail`.
   // Шаг 1 - отправить код на НОВЫЙ адрес (secret=base64(new@mail)).
-  Future<CtrlMessage> changeEmailRequest(String newEmail) {
-    return _protocol.changeEmailRequest(newEmail);
+  Future<CtrlMessage> changeEmailRequest(String newEmail) async {
+    return _rejectIfOutdated(await _protocol.changeEmailRequest(newEmail));
   }
 
   // Шаг 2 - подтвердить код (secret=base64(new@mail:code)); при 200 `params.email`.
-  Future<CtrlMessage> changeEmailConfirm(String newEmail, String code) {
-    return _protocol.changeEmailConfirm(newEmail, code);
+  Future<CtrlMessage> changeEmailConfirm(String newEmail, String code) async {
+    return _rejectIfOutdated(
+      await _protocol.changeEmailConfirm(newEmail, code),
+    );
   }
 
   String _normalizeEmail(String email) {
@@ -580,6 +591,31 @@ class VooSuSdk {
   // Вернуть сведения о сервере после успешного {hi}, иначе null
   ServerConfiguration? getServerConfig() {
     return _configService.serverConfigurationOrNull;
+  }
+
+  ClientUpdatePolicy updatePolicy() {
+    final cfg = _configService.serverConfigurationOrNull;
+    if (cfg == null) {
+      return ClientUpdatePolicy.current;
+    }
+    
+    return ClientUpdatePolicy.from(
+      clientBuild: _configService.appBuild,
+      minBuild: cfg.minBuild,
+      latestBuild: cfg.latestBuild,
+    );
+  }
+
+  CtrlMessage _rejectIfOutdated(CtrlMessage ctrl) {
+    if (ctrl.code != 426) {
+      return ctrl;
+    }
+
+    if (ctrl.params != null) {
+      _configService.setServerConfiguration(ctrl.params);
+    }
+
+    throw ClientUpdateRequired(updatePolicy());
   }
 
   // Включить или выключить сервис логирования

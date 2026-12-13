@@ -54,19 +54,28 @@ dynamic _wireValue(dynamic value) {
 }
 
 class HiPacketData extends PacketData {
-  final String? ver;
+  final int ver;
+  final int build;
   final String? ua;
   final String? dev;
   final String? lang;
   final String? platf;
 
-  HiPacketData({this.ua, this.ver, this.dev, this.lang, this.platf});
+  HiPacketData({
+    this.ua,
+    required this.ver,
+    required this.build,
+    this.dev,
+    this.lang,
+    this.platf,
+  });
 
   @override
-  Map<String, String> toMap() {
+  Map<String, dynamic> toMap() {
     return {
       'ua': ua ?? '',
-      'ver': ver ?? '',
+      'ver': ver,
+      'build': build,
       'dev': dev ?? '',
       'lang': lang ?? '',
       'platf': platf ?? '',
