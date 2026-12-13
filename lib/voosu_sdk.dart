@@ -187,7 +187,7 @@ class VooSuSdk {
     );
   }
 
-  // `{login} scheme=token`. 
+  // `{login} scheme=token`.
   // 401 до первой авторизации - просто ctrl; после - [onUnauthorized].
   Future<CtrlMessage> authenticateWithToken(
     String token, [

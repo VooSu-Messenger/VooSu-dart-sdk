@@ -66,7 +66,7 @@ class ClientService {
     if (ctrl == null || ctrl.code != 401) {
       return;
     }
-    
+
     // 401 на {login} до первой успешной авторизации - обычный ответ caller'у.
     // 401 при уже активной сессии - сессия мертва.
     if (!_auth.isAuthorized) {

@@ -1,5 +1,7 @@
 library;
 
+import 'package:voosu_sdk/src/core/utils/values.dart';
+
 String? photoFromPublic(dynamic public) {
   if (public is! Map) {
     return null;
@@ -9,5 +11,32 @@ String? photoFromPublic(dynamic public) {
     return null;
   }
   final text = value.toString().trim();
-  return text.isEmpty ? null : text;
+  if (text.isEmpty || text == DEL_CHAR) {
+    return null;
+  }
+  return text;
+}
+
+/// Merge `public` maps: null / DEL_CHAR в incoming удаляет ключ
+dynamic mergePublicFields(dynamic current, dynamic incoming) {
+  if (incoming == null) {
+    return current;
+  }
+
+  if (current is Map && incoming is Map) {
+    final out = <String, dynamic>{
+      ...Map<String, dynamic>.from(current),
+      ...Map<String, dynamic>.from(incoming),
+    };
+    out.removeWhere((_, v) => v == null || v == DEL_CHAR);
+    return out;
+  }
+
+  if (incoming is Map) {
+    final out = Map<String, dynamic>.from(incoming);
+    out.removeWhere((_, v) => v == null || v == DEL_CHAR);
+    return out;
+  }
+
+  return incoming;
 }

@@ -93,7 +93,7 @@ mixin MeMetaMixin on MeBase {
           cached.noForwarding = sub.noForwarding ?? cached.noForwarding;
           cached.online = sub.online ?? cached.online;
           cached.private = sub.private ?? cached.private;
-          cached.public = sub.public ?? cached.public;
+          cached.public = mergePublicFields(cached.public, sub.public);
           cached.read = sub.read ?? cached.read;
           cached.recv = sub.recv ?? cached.recv;
           cached.seen = sub.seen ?? cached.seen;
