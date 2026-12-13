@@ -109,6 +109,12 @@ mixin MessagingMixin on ChatBase {
     );
   }
 
+  /// Аватар группы / канала: `{set} desc.public.photo` ([fileId] == null - сбросить)
+  Future<CtrlMessage> setPhoto(String? fileId) {
+    final photo = (fileId == null || fileId.isEmpty) ? DEL_CHAR : fileId;
+    return setMeta(SetParams(desc: ChatInfo(public: {'photo': photo})));
+  }
+
   Future archive(bool archive) {
     if (private && private.arch == archive) {
       return Future.error(Exception('Нельзя публиковать в неактивном чате'));

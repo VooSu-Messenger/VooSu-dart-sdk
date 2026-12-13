@@ -52,6 +52,7 @@ export 'package:voosu_sdk/src/domain/media/uploaded_file.dart';
 export 'package:voosu_sdk/src/domain/media/upload_progress.dart';
 export 'package:voosu_sdk/src/domain/media/message_content.dart';
 export 'package:voosu_sdk/src/domain/media/media_exception.dart';
+export 'package:voosu_sdk/src/core/utils/public_fields.dart';
 
 // Предоставляет простой интерфейс для взаимодействия с сервером VooSU через websocket
 class VooSuSdk {
@@ -447,6 +448,11 @@ class VooSuSdk {
   // Эквивалент getMe().setPhoto
   Future setPhoto(String? fileId) {
     return getMe().setPhoto(fileId);
+  }
+
+  // Фото группы/канала: эквивалент getChat(chatId).setPhoto
+  Future setChatPhoto(String chatId, String? fileId) {
+    return getChat(chatId).setPhoto(fileId);
   }
 
   // Запросить метаданные чата

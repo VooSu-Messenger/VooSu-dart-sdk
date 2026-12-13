@@ -186,17 +186,28 @@ mixin MetaMixin on ChatBase {
     );
   }
 
-  // Частичный {set} (например только `un`) не должен затирать остальные ключи
+  // Частичный {set} (например только `un`) не должен затирать остальные ключи.
+  // `null` / DEL_CHAR в incoming — удаление ключа (сброс photo и т.п.).
   dynamic _mergeJsonMap(dynamic current, dynamic incoming) {
     if (incoming == null) {
       return current;
     }
+
     if (current is Map && incoming is Map) {
-      return <String, dynamic>{
+      final out = <String, dynamic>{
         ...Map<String, dynamic>.from(current),
         ...Map<String, dynamic>.from(incoming),
       };
+      out.removeWhere((_, v) => v == null || v == DEL_CHAR);
+      return out;
     }
+
+    if (incoming is Map) {
+      final out = Map<String, dynamic>.from(incoming);
+      out.removeWhere((_, v) => v == null || v == DEL_CHAR);
+      return out;
+    }
+
     return incoming;
   }
 }

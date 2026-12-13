@@ -24,10 +24,16 @@ mixin MeMetaMixin on MeBase {
     }
     if (desc.public != null) {
       if (public is Map && desc.public is Map) {
-        public = <String, dynamic>{
+        final merged = <String, dynamic>{
           ...Map<String, dynamic>.from(public as Map),
           ...Map<String, dynamic>.from(desc.public as Map),
         };
+        merged.removeWhere((_, v) => v == null || v == DEL_CHAR);
+        public = merged;
+      } else if (desc.public is Map) {
+        final merged = Map<String, dynamic>.from(desc.public as Map);
+        merged.removeWhere((_, v) => v == null || v == DEL_CHAR);
+        public = merged;
       } else {
         public = desc.public;
       }
