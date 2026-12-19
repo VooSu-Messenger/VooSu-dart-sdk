@@ -3,6 +3,9 @@ import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/domain/chat/chat_store.dart';
 import 'package:voosu_sdk/src/protocol/incoming/server_messages.dart';
 import 'package:voosu_sdk/src/protocol/outgoing/packet.dart';
+import 'package:voosu_sdk/src/protocol/outgoing/packet_data.dart';
+import 'package:voosu_sdk/src/protocol/outgoing/packet_types.dart'
+    as packet_types;
 import 'package:voosu_sdk/src/protocol/protocol_codec.dart';
 import 'package:voosu_sdk/src/transport/connection.dart';
 import 'package:voosu_sdk/src/transport/request_tracker.dart';
@@ -34,10 +37,15 @@ class PacketGateway {
       future = _futures.makeFuture(pkt.id ?? '');
     }
 
-    final json = _codec.encodePacket(pkt);
+    if (pkt.name == packet_types.Pub && pkt.data is PubPacketData) {
+      final pub = pkt.data as PubPacketData;
+      pub.content = _config.e2e.seal(pub.topic, pub.content);
+    }
+
+    final frame = _codec.encodePacket(pkt);
     try {
-      _connection.sendText(json);
-      _logger.log('исх: $json');
+      _connection.sendBinary(frame);
+      _logger.log('исх: VMSG ${pkt.name} len=${frame.length}');
     } catch (e) {
       if (pkt.id != null) {
         _logger.error(e.toString());
@@ -102,8 +110,18 @@ class PacketGateway {
       return;
     }
 
-    final topic = _cache.get('topic', data.topic ?? '');
-    topic?.routeData(data);
+    final opened = DataMessage(
+      topic: data.topic,
+      from: data.from,
+      head: data.head,
+      ts: data.ts,
+      seq: data.seq,
+      content: _config.e2e.open(data.topic, data.content),
+      noForwarding: data.noForwarding,
+      hi: data.hi,
+    );
+    final topic = _cache.get('topic', opened.topic ?? '');
+    topic?.routeData(opened);
   }
 
   void handlePresMessage(PresMessage? pres) {

@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:voosu_sdk/src/protocol/binary/media_frames.dart';
+import 'package:voosu_sdk/src/protocol/binary/vmsg.dart';
 import 'package:voosu_sdk/voosu_sdk.dart';
 
 // Минимальный media-сервер поверх dart:io WebSocket
@@ -54,22 +54,29 @@ class _FakeServer {
 
   void _ctrl(WebSocket ws, String id, int code, Map<String, dynamic>? params) {
     ws.add(
-      jsonEncode({
-        'ctrl': {
-          'id': id,
-          'code': code,
-          'ts': DateTime.now().toUtc().toIso8601String(),
-          'params': ?params,
-        },
+      encodeVmsg('ctrl', {
+        'id': id,
+        'code': code,
+        'ts': DateTime.now().toUtc().toIso8601String(),
+        'params': ?params,
       }),
     );
   }
 
   Future<void> _onData(WebSocket ws, dynamic data) async {
     if (data is String) {
-      final msg = jsonDecode(data) as Map<String, dynamic>;
-      if (msg['hi'] != null) {
-        _ctrl(ws, msg['hi']['id'], 200, {
+      return;
+    }
+
+    final raw = Uint8List.fromList((data as List).cast<int>());
+    if (isVmsg(raw)) {
+      final decoded = decodeVmsg(raw);
+      if (decoded.kind == kindPing) {
+        ws.add(encodePing());
+        return;
+      }
+      if (decoded.kind == kindHi) {
+        _ctrl(ws, '${decoded.body['id'] ?? ''}', 200, {
           'ver': 1,
           'minBuild': 1,
           'latestBuild': 1,
@@ -78,15 +85,15 @@ class _FakeServer {
           'stagingTtlSeconds': 600,
           'maxFileUploadSize': 1 << 20,
         });
-      } else if (msg['up'] != null) {
-        final up = msg['up'] as Map<String, dynamic>;
-        upRequests.add(up);
-        _onUp(ws, up);
+        return;
+      }
+      if (decoded.kind == kindUp) {
+        upRequests.add(decoded.body);
+        _onUp(ws, decoded.body);
+        return;
       }
       return;
     }
-
-    final raw = Uint8List.fromList((data as List).cast<int>());
     final frame = decodeVuup(raw);
     inFlight++;
     if (inFlight > maxInFlight) {
@@ -155,8 +162,9 @@ class _FakeServer {
           _ctrl(ws, id, 404, null);
           return;
         }
-        final ps = (up['partSize'] as int?) ?? maxPartSize;
-        final part = up['part'] as int;
+        final rawPs = up['partSize'];
+        final ps = rawPs is int && rawPs > 0 ? rawPs : maxPartSize;
+        final part = (up['part'] as int?) ?? 0;
         final start = part * ps;
         final end = (start + ps).clamp(0, file.length);
         final payload = file.sublist(start, end);

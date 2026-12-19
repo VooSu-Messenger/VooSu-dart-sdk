@@ -8,7 +8,7 @@ class IncomingMessageRouter {
   IncomingMessageRouter(this._protocol);
 
   void route(ServerMessage message) {
-    // Обрабатываем каждую ветку - в одном JSON-кадре могут быть ctrl+meta и др
+    // Один VMSG-кадр - один kind (ctrl / meta / data / pres / info)
     if (message.ctrl != null) {
       _protocol.handleCtrlMessage(message.ctrl);
     }

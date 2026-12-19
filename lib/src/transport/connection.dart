@@ -6,6 +6,7 @@ import 'package:voosu_sdk/src/core/logger/logger_service.dart';
 import 'package:voosu_sdk/src/core/utils/tools.dart';
 import 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
 import 'package:web_socket_channel/status.dart' as status;
+import 'package:voosu_sdk/src/protocol/binary/vmsg.dart' as vmsg;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 // WebSocket-транспорт поверх [WebSocketChannel] - один код для VM, mobile, desktop и web
@@ -61,9 +62,8 @@ class ConnectionService {
       await _subscription?.cancel();
       _subscription = channel.stream.listen(
         (message) {
-          // Binary-кадры (media: VUDP) идут отдельно от JSON-текста
           if (message is String) {
-            onMessage.add(message);
+            _loggerService.warn('текстовый кадр проигнорирован');
           } else if (message is Uint8List) {
             onBinary.add(message);
           } else if (message is List<int>) {
@@ -145,7 +145,7 @@ class ConnectionService {
   }
 
   void probe() {
-    sendText('1');
+    sendBinary(vmsg.encodePing());
   }
 
   Future<void> _safeClose(WebSocketChannel? channel) async {

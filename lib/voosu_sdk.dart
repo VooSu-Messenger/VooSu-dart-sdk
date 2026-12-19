@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:voosu_sdk/src/core/client_scope.dart';
-import 'package:voosu_sdk/src/protocol/protocol_codec.dart';
+import 'package:voosu_sdk/src/protocol/binary/vmsg.dart' as vmsg;
 import 'package:voosu_sdk/src/protocol/shared/topic_names.dart' as topic_names;
 import 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
 import 'package:voosu_sdk/src/domain/client_update.dart';
@@ -33,6 +33,7 @@ import 'package:voosu_sdk/src/domain/chat/me.dart';
 import 'package:voosu_sdk/src/domain/chat/chat.dart';
 export 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
 export 'package:voosu_sdk/src/domain/client_update.dart';
+export 'package:voosu_sdk/src/domain/e2e/e2e_box.dart';
 export 'package:voosu_sdk/src/protocol/shared/connection_options.dart';
 export 'package:voosu_sdk/src/domain/chat/delete_transaction.dart';
 export 'package:voosu_sdk/src/domain/chat/dialog.dart';
@@ -72,10 +73,7 @@ class VooSuSdk {
   ConnectionService get _connectionService => _scope.connection;
   MediaService get _media => _scope.media;
 
-  // Подписка `onMessage`, сохраняется, чтобы отписаться позже
-  StreamSubscription? _onMessageSubscription;
-
-  // Подписка `onBinary` (media-кадры VUDP), сохраняется, чтобы отписаться позже
+  // Подписка `onBinary` (VMSG + VUDP)
   StreamSubscription? _onBinarySubscription;
 
   // Подписка `onConnected`, сохраняется, чтобы отписаться позже
@@ -129,12 +127,8 @@ class VooSuSdk {
       }
     };
 
-    _onMessageSubscription ??= _connectionService.onMessage.listen((input) {
-      _onConnectionMessage(input);
-    });
-
     _onBinarySubscription ??= _connectionService.onBinary.listen((data) {
-      _media.handleBinary(data);
+      _onBinaryFrame(data);
     });
 
     _onConnectedSubscription ??= _connectionService.onOpen.listen((_) {
@@ -161,27 +155,28 @@ class VooSuSdk {
     onDisconnect.add(null);
   }
 
-  void _onConnectionMessage(String? input) {
-    if (input == null || input == '') {
+  void _onBinaryFrame(Uint8List data) {
+    if (vmsg.isVmsg(data)) {
+      try {
+        final decoded = vmsg.decodeVmsg(data);
+        if (decoded.kind == vmsg.kindPing) {
+          onNetworkProbe.add(null);
+          return;
+        }
+        _loggerService.log('вх: VMSG kind=${decoded.kind} len=${data.length}');
+        final message = vmsg.decodeServerMessage(data);
+        if (message == null) {
+          _loggerService.error('не удалось разобрать VMSG');
+          return;
+        }
+        onMessage.add(message);
+        _scope.router.route(message);
+      } catch (e) {
+        _loggerService.error('VMSG: $e');
+      }
       return;
     }
-
-    _loggerService.log('вх: $input');
-    onRawMessage.add(input);
-
-    if (ProtocolCodec.isNetworkProbeResponse(input)) {
-      onNetworkProbe.add(null);
-      return;
-    }
-
-    final message = _scope.codec.decodeMessage(input);
-    if (message == null) {
-      _loggerService.error('не удалось разобрать данные');
-      return;
-    }
-
-    onMessage.add(message);
-    _scope.router.route(message);
+    _media.handleBinary(data);
   }
 
   // Получить версию приложения
@@ -241,6 +236,15 @@ class VooSuSdk {
   // Отправить сообщение сетевого зонда, чтобы убедиться, что соединение живо
   void ping() {
     _connectionService.probe();
+  }
+
+  /// Ключ 32 байта на chatId: {pub}`/`{data} content шифруется, сервер не читает
+  void setTopicE2eKey(String topic, List<int> key) {
+    _configService.e2e.setTopicKey(topic, key);
+  }
+
+  void clearTopicE2eKey(String topic) {
+    _configService.e2e.clearTopicKey(topic);
   }
 
   // Открыто ли текущее соединение
@@ -598,7 +602,7 @@ class VooSuSdk {
     if (cfg == null) {
       return ClientUpdatePolicy.current;
     }
-    
+
     return ClientUpdatePolicy.from(
       clientBuild: _configService.appBuild,
       minBuild: cfg.minBuild,

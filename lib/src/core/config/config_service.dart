@@ -1,3 +1,4 @@
+import 'package:voosu_sdk/src/domain/e2e/e2e_box.dart';
 import 'package:voosu_sdk/src/protocol/shared/server_configuration.dart';
 import 'package:voosu_sdk/src/protocol/shared/app_settings.dart';
 import 'package:voosu_sdk/src/platform/runtime_platform.dart';
@@ -11,6 +12,7 @@ class ConfigService {
   String appVersion = '';
   int appBuild = 0;
   String appName = '';
+  final e2e = E2eBox();
 
   ConfigService(this.loggerEnabled) {
     _appSettings = AppSettings(0xFFFFFFF, 503, 1000, 5000);
